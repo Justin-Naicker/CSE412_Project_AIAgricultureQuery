@@ -15,7 +15,7 @@ SELECT
         ELSE unit
     END AS unit
 FROM faostat_s
-WHERE year ~ '^[0-9]{4}$' AND value ~ '^-?[0-9]+(\.[0-9]+)?$';
+WHERE year ~ '^[0-9]{4}$' AND value ~ '^-?[0-9]+([.][0-9]+)?$';
 
 CREATE OR REPLACE VIEW country_agricultural AS
 SELECT agricultural_data.*

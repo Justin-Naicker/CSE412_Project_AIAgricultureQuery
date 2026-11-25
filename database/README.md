@@ -1,138 +1,86 @@
-\# Agricultural Database
-
-
-
-\## Overview
-
-
+﻿# Agricultural Database
 
 This application serves as an agricultural application that allows users to query for agricultural data. We utilize PostgreSQL and agricultural data from the FAOSTAT Crops dataset. We use natural language processing and questions to retrieve and compare agriculture data.
 
+## Database
 
+The database contains nine tables:
 
-`agriculture\_db`
+- country
+- country_region
+- crop
+- element
+- item
+- livestock
+- observation
+- region
+- satellite_result
 
+## Application Views
 
+- agricultural_data: All FAOSTAT records (including geographic) 
+- country_agricultural: Records for the our six original countries
+- country_agricultural_data: View for our six original countries
+- faostat_observations: Observation Records
+- faostat_country_observations: Records for our six original countries
 
-\## Database Structure
+## Prerequisites
 
+- PostgreSQL
+- PostgreSQL admin account
 
+## Option 1: Restore Database Dump
 
-Our database contains nine tables:
+Run from the root:
 
+createdb -U postgres agriculture_db
 
+pg_restore -U postgres -d agriculture_db --no-owner --no-privileges --exit-on-error --single-transaction database/agriculture_db.dump
 
-\- `country`
+## Option 2: Manual Setup
 
-\- `country\_region`
+Create an empty database and execute the setup script:
 
-\- `crop`
+createdb -U postgres agriculture_db
 
-\- `element`
+psql -U postgres -d agriculture_db -v ON_ERROR_STOP=1 --single-transaction -f database/setup.sql
 
-\- `item`
+Download the FAOSTAT Crops and Livestock Products dataset:
 
-\- `livestock`
+https://www.fao.org/faostat/en/#data/QCL
 
-\- `observation`
+Connect to PostgreSQL:
 
-\- `region`
+psql -U postgres -d agriculture_db
 
-\- `satellite\_result`
+Import CSV
 
+\copy public.faostat_s FROM 'C:/FAOSTAT/data/Production_Crops_Livestock_E_All_Data_(Normalized).csv' CSV HEADER
 
+## Agent
 
-We created an `faostat\_s` table which stores faostat data
+psql -U postgres -d agriculture_db -v ON_ERROR_STOP=1 --single-transaction -f database/agent_permissions.sql
 
+psql -U postgres -d agriculture_db
 
+\password agricultural_agent
 
-Two views have been created to access different parts of the data
 
+The agricultural_agent role has:
 
+- SELECT access
+- Read-only transactions
 
-\- `agricultural\_data`: We standardized agricultural data to display units 
+## Verification
 
-\- `country\_agricultural`: Displays and limits view to the 6 countries we originally defined in our project outline
+Connect to agriculture_db and run:
 
+SELECT COUNT(*) FROM faostat_s;
+SELECT COUNT(*) FROM agricultural_data;
+SELECT COUNT(*) FROM country_agricultural;
 
+Expected results:
 
-\### Setup Instructions
-
-
-
-We can either restore the database dump that has been provided or run these SQL commands provided below.
-
-
-
-
-
-\### Database Dump Restore
-
-createdb -U postgres agriculture\_db
-
-
-
-pg\_restore -U postgres -d agriculture\_db agriculture\_db.dump
-
-
-
-\### Setup
-
-
-
-First, create the agriculture\_db database and set up original tables.
-
-
-
-1\. Create the table
-
-
-
-psql -U postgres -d agriculture\_db -f database/setup.sql
-
-
-
-2\. Import FAOSTAT data
-
-
-
-Download the dataset from: https://www.fao.org/faostat/en/#data/QCL
-
-
-
-Connect to PostgreSQL and import the CSV: \\copy faostat\_s FROM 'C:/FAOSTAT/data/Production\_Crops\_Livestock\_E\_All\_Data\_(Normalized).csv' CSV HEADER
-
-
-
-3\. Create the view
-
-
-
-psql -U postgres -d agriculture\_db -f database/faostat\_views.sql
-
-
-
-4\. Run queries
-
-
-
-psql -U postgres -d agriculture\_db -f database/country\_agricultural.sql
-
-
-
-\## Database Access
-
-
-
-We created a role named agricultural\_agent for our LLM agent, and granted access with read-only permissions.
-
-
-
-A database dump can be created by:
-
-
-
-pg\_dump -U postgres -d agriculture\_db -Fc -f agriculture\_db.dump
-
-
-
+- 4209110
+- 4114755
+- 150781
