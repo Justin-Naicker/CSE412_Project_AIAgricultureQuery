@@ -1,0 +1,258 @@
+"""Thin browser interface. Run: streamlit run frontend/app.py."""
+
+from __future__ import annotations
+
+import logging
+import os
+from pathlib import Path
+from typing import Any
+
+import pandas as pd
+import streamlit as st
+from dotenv import load_dotenv
+
+MAX_TURNS = 8
+SAMPLES = (
+    ("Look up", "What was maize production in Brazil in 2022? Include the unit."),
+    ("Compare", "Compare wheat production in India and China in 2022."),
+    (
+        "Explore a trend",
+        "Show maize yield in Kenya from 2018 to 2022, with a value for each year.",
+    ),
+    (
+        "Rank countries",
+        "Rank the six supported countries by wheat production in 2022, highest first.",
+    ),
+)
+TRACE_KEYS = (
+    "tool",
+    "name",
+    "arguments",
+    "sql",
+    "result_id",
+    "row_count",
+    "truncated",
+    "status",
+    "error",
+    "columns",
+    "rows",
+    "result",
+    "verification",
+    "duration_ms",
+)
+
+
+def _scope() -> tuple[str, str]:
+    # Match DatabaseAgent.from_env before drawing the first screen. No model or
+    # database connection is needed to identify the configured collection.
+    root = Path(os.environ.get("CODEX_DB_ROOT", Path.cwd())).expanduser().resolve()
+    load_dotenv(root / ".env", override=False)
+    if os.environ.get("CODEX_DB_VIEW", "country_agricultural") == "agricultural_data":
+        return (
+            "All FAOSTAT areas",
+            (
+                "This source includes countries and geographic aggregates. Ask for a "
+                "specific area; an unrestricted ranking can include aggregates."
+            ),
+        )
+    return (
+        "Six-country collection",
+        (
+            "Canada, India, China, Kenya, Brazil, and Argentina. Rankings cover this "
+            "collection. Available years and measurements vary by product."
+        ),
+    )
+
+
+def _safe_trace(trace: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Display tool evidence only, never opaque model events or private reasoning."""
+    return [
+        {key: item[key] for key in TRACE_KEYS if key in item}
+        for item in trace
+        if isinstance(item, dict) and any(key in item for key in TRACE_KEYS)
+    ]
+
+
+def _chart(rows: list[dict[str, Any]]) -> None:
+    """Plot only when the result has an unambiguous year/value grain and unit."""
+    frame = pd.DataFrame(rows)
+    if not {"year", "value", "unit"}.issubset(frame.columns):
+        return
+    if frame.empty or frame["unit"].isna().any() or frame["unit"].nunique() != 1:
+        return
+    if "measurement" in frame and frame["measurement"].nunique() != 1:
+        return
+    frame["year"] = pd.to_numeric(frame["year"], errors="coerce")
+    frame["value"] = pd.to_numeric(frame["value"], errors="coerce")
+    if frame[["year", "value"]].isna().any().any() or frame["year"].nunique() < 2:
+        return
+    groups = [key for key in ("country", "product") if key in frame]
+    if groups:
+        frame["series"] = frame[groups].astype(str).agg(" / ".join, axis=1)
+    else:
+        frame["series"] = "Value"
+    if frame["series"].nunique() > 8 or frame.duplicated(["year", "series"]).any():
+        return
+    st.caption(f"Trend - {frame['unit'].iloc[0]}")
+    st.line_chart(
+        frame.pivot(index="year", columns="series", values="value").sort_index(),
+        x_label="Year",
+        y_label=str(frame["unit"].iloc[0]),
+    )
+
+
+def _render_result(result: dict[str, Any]) -> None:
+    status = result.get("status", "error")
+    answer = str(result.get("answer") or "No answer was returned. Try again.")
+    if status == "error":
+        st.error(answer)
+    elif status == "needs_clarification":
+        st.info(answer)
+    elif status == "no_data":
+        st.info(answer)
+        st.caption(
+            "No matching records were found. Try another product, country, or year."
+        )
+    else:
+        st.markdown(answer)
+    for warning in result.get("warnings", []):
+        st.warning(str(warning))
+    rows = result.get("data", [])
+    if rows:
+        st.dataframe(rows, hide_index=True, width="stretch")
+        _chart(rows)
+        st.caption(
+            f"{len(rows):,} displayed rows | Source: FAOSTAT Crops and Livestock Products"
+        )
+    evidence = _safe_trace(result.get("trace", []))
+    if evidence:
+        with st.expander("Query details and database evidence"):
+            st.caption(
+                "Actual tool calls and returned evidence. Expand to inspect the SQL and checks."
+            )
+            for item in evidence:
+                sql = item.get("sql")
+                if not sql and isinstance(item.get("result"), dict):
+                    sql = item["result"].get("sql")
+                if not sql and isinstance(item.get("arguments"), dict):
+                    sql = item["arguments"].get("query")
+                if sql:
+                    st.code(str(sql), language="sql")
+                st.json(item, expanded=False)
+
+
+def main() -> None:
+    st.set_page_config(page_title="Agriculture Query", page_icon="🌱", layout="wide")
+    st.title("Agriculture Query")
+    st.write(
+        "Explore agricultural data in plain language. Compare countries, follow trends, and inspect the evidence."
+    )
+    scope_title, scope_detail = _scope()
+    with st.sidebar:
+        st.subheader("Data collection")
+        st.markdown(f"**{scope_title}**")
+        st.caption(scope_detail)
+        st.caption(
+            "Source: FAOSTAT Crops and Livestock Products. Answers use database records; missing data is not estimated."
+        )
+        st.divider()
+        st.caption(
+            "For a precise answer, include a product, measurement, country, and year or year range."
+        )
+        reset = st.button(
+            "Clear conversation", disabled=st.session_state.get("busy", False)
+        )
+        st.caption(
+            f"The most recent {MAX_TURNS} exchanges are retained in this browser session."
+        )
+
+    if "turns" not in st.session_state or reset:
+        st.session_state.turns = []
+    if "busy" not in st.session_state:
+        st.session_state.busy = False
+    if "pending_question" not in st.session_state:
+        st.session_state.pending_question = None
+
+    if not st.session_state.turns:
+        st.subheader("Start with a question")
+        st.caption("Try an example, or write your own below.")
+
+    sample_question = None
+    for column, (label, question) in zip(
+        st.columns(len(SAMPLES)), SAMPLES, strict=True
+    ):
+        if column.button(
+            label, help=question, disabled=st.session_state.busy, width="stretch"
+        ):
+            sample_question = question
+
+    for turn in st.session_state.turns:
+        with st.chat_message("user"):
+            st.markdown(turn["question"])
+        with st.chat_message("assistant"):
+            _render_result(turn["result"])
+
+    typed = st.chat_input(
+        "Ask about a crop, country, or year...", disabled=st.session_state.busy
+    )
+    question = st.session_state.pending_question
+    if question is None:
+        submitted = sample_question or typed
+        if not submitted or not submitted.strip() or st.session_state.busy:
+            return
+        st.session_state.pending_question = submitted.strip()
+        st.session_state.busy = True
+        # Redraw disabled controls before starting the synchronous model request.
+        st.rerun()
+    history: list[dict[str, str]] = []
+    for turn in st.session_state.turns[-MAX_TURNS:]:
+        history.extend(
+            [
+                {"role": "user", "content": turn["question"]},
+                {"role": "assistant", "content": str(turn["result"].get("answer", ""))},
+            ]
+        )
+    with st.chat_message("user"):
+        st.markdown(question)
+    try:
+        with st.chat_message("assistant"):
+            with st.status("Checking the database...", expanded=True) as progress:
+                try:
+                    from codex_db.agent import DatabaseAgent
+
+                    agent = DatabaseAgent.from_env()
+                    result = agent.ask(
+                        question, history=history, on_progress=progress.write
+                    )
+                except Exception:  # noqa: BLE001 - UI boundary must redact unexpected provider errors.
+                    # Keep connection strings, credentials, and provider errors out of the page.
+                    logging.getLogger(__name__).error(
+                        "Database agent request failed; inspect configured runtime health."
+                    )
+                    result = {
+                        "status": "error",
+                        "answer": "The database agent is unavailable. Check the local runtime configuration and try again.",
+                        "data": [],
+                        "warnings": [],
+                        "trace": [],
+                    }
+                progress.update(
+                    label="Request finished"
+                    if result.get("status") != "error"
+                    else "Request could not finish",
+                    state="complete" if result.get("status") != "error" else "error",
+                    expanded=False,
+                )
+            _render_result(result)
+        st.session_state.turns = (
+            st.session_state.turns + [{"question": question, "result": result}]
+        )[-MAX_TURNS:]
+    finally:
+        st.session_state.busy = False
+        st.session_state.pending_question = None
+    # Restore the inputs after completion and render the stored answer once.
+    st.rerun()
+
+
+if __name__ == "__main__":
+    main()

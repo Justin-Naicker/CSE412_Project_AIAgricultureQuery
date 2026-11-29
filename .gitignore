@@ -1,0 +1,41 @@
+# Local planning and the single append-only agent handoff are never published.
+/PLAN.zh-CN.md
+/HANDOFF.md
+
+# Local configuration, credentials, and Codex state.
+.env
+.env.*
+!.env.example
+/.runtime/
+/.codex/
+/auth.json
+*.key
+*.pem
+*.sqlite
+*.sqlite-*
+*.db
+*.db-*
+*.log
+
+# Downloaded data, local course material, and generated evidence.
+/data/
+/private/
+/artifacts/
+
+# Python, local runtimes, and editors.
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+*.egg-info/
+/build/
+/dist/
+node_modules/
+.DS_Store
+.idea/
+.vscode/

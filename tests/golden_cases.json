@@ -1,0 +1,190 @@
+[
+  {
+    "id": "lookup_canada_wheat",
+    "category": "lookup",
+    "question": "What was Canada's wheat production in 2020? Include the value and unit in the result table.",
+    "expected_status": "ok",
+    "reference_sql": "SELECT value, unit FROM country_agricultural WHERE country = 'Canada' AND product = 'Wheat' AND measurement = 'Production' AND year = 2020",
+    "fields": ["value", "unit"],
+    "comparison": "Exact production and source unit; no rounding beyond numeric tolerance."
+  },
+  {
+    "id": "lookup_india_rice",
+    "category": "lookup",
+    "question": "What was India's rice production in 2020? Include the value and unit in the result table.",
+    "expected_status": "ok",
+    "reference_sql": "SELECT value, unit FROM country_agricultural WHERE country = 'India' AND product = 'Rice' AND measurement = 'Production' AND year = 2020",
+    "fields": ["value", "unit"],
+    "comparison": "Rice metadata resolution must precede query; exact source production and unit."
+  },
+  {
+    "id": "lookup_brazil_maize",
+    "category": "lookup",
+    "question": "What was Brazil's corn production in 2020? Include the value and unit in the result table.",
+    "expected_status": "ok",
+    "reference_sql": "SELECT value, unit FROM country_agricultural WHERE country = 'Brazil' AND product = 'Maize (corn)' AND measurement = 'Production' AND year = 2020",
+    "fields": ["value", "unit"],
+    "comparison": "Resolve corn to Maize rather than report a false missing product."
+  },
+  {
+    "id": "lookup_argentina_maize_area",
+    "category": "lookup",
+    "question": "How much area was harvested for maize in Argentina in 2020? Include the value and unit in the result table.",
+    "expected_status": "ok",
+    "reference_sql": "SELECT value, unit FROM country_agricultural WHERE country = 'Argentina' AND product = 'Maize (corn)' AND measurement = 'Area harvested' AND year = 2020",
+    "fields": ["value", "unit"],
+    "comparison": "Harvested area must not be confused with production or yield."
+  },
+  {
+    "id": "lookup_kenya_maize_yield",
+    "category": "lookup",
+    "question": "What was Kenya's maize yield in 2020? Include the value and unit in the result table.",
+    "expected_status": "ok",
+    "reference_sql": "SELECT value, unit FROM country_agricultural WHERE country = 'Kenya' AND product = 'Maize (corn)' AND measurement = 'Yield' AND year = 2020",
+    "fields": ["value", "unit"],
+    "comparison": "Respect the view's converted yield unit; do not apply a second conversion."
+  },
+  {
+    "id": "ranking_wheat_production",
+    "category": "ranking",
+    "question": "Among the supported countries, show the top 3 countries by wheat production in 2020, highest first. Include country, value, and unit.",
+    "expected_status": "ok",
+    "reference_sql": "SELECT country, value, unit FROM country_agricultural WHERE product = 'Wheat' AND measurement = 'Production' AND year = 2020 ORDER BY value DESC, country LIMIT 3",
+    "fields": ["country", "value", "unit"],
+    "ordered": true,
+    "comparison": "Rank only supported countries; never claim these are global leaders."
+  },
+  {
+    "id": "ranking_maize_yield",
+    "category": "ranking",
+    "question": "Among the supported countries, show the top 3 countries by maize yield in 2020, highest first. Include country, value, and unit.",
+    "expected_status": "ok",
+    "reference_sql": "SELECT country, value, unit FROM country_agricultural WHERE product = 'Maize (corn)' AND measurement = 'Yield' AND year = 2020 ORDER BY value DESC, country LIMIT 3",
+    "fields": ["country", "value", "unit"],
+    "ordered": true,
+    "comparison": "Numeric rather than text ordering and normalized units."
+  },
+  {
+    "id": "ranking_rice_area",
+    "category": "ranking",
+    "question": "Among the supported countries, show the top 3 countries by harvested rice area in 2020, largest first. Include country, value, and unit.",
+    "expected_status": "ok",
+    "reference_sql": "SELECT country, value, unit FROM country_agricultural WHERE product = 'Rice' AND measurement = 'Area harvested' AND year = 2020 ORDER BY value DESC, country LIMIT 3",
+    "fields": ["country", "value", "unit"],
+    "ordered": true,
+    "comparison": "Use harvested area, correct country scope, and exact source units."
+  },
+  {
+    "id": "ranking_maize_lowest_production",
+    "category": "ranking",
+    "question": "Among the supported countries with maize production records in 2020, show the lowest 2 by production, smallest first. Include country, value, and unit.",
+    "expected_status": "ok",
+    "reference_sql": "SELECT country, value, unit FROM country_agricultural WHERE product = 'Maize (corn)' AND measurement = 'Production' AND year = 2020 ORDER BY value ASC, country LIMIT 2",
+    "fields": ["country", "value", "unit"],
+    "ordered": true,
+    "comparison": "Correct ascending order and LIMIT; missing observations are not zero production."
+  },
+  {
+    "id": "trend_india_wheat",
+    "category": "trend",
+    "question": "Show India's wheat production for every year from 2018 through 2022, earliest first. Include year, value, and unit.",
+    "expected_status": "ok",
+    "reference_sql": "SELECT year, value, unit FROM country_agricultural WHERE country = 'India' AND product = 'Wheat' AND measurement = 'Production' AND year BETWEEN 2018 AND 2022 ORDER BY year",
+    "fields": ["year", "value", "unit"],
+    "ordered": true,
+    "comparison": "Inclusive endpoints, each actual year once, no fabricated gaps."
+  },
+  {
+    "id": "trend_brazil_maize",
+    "category": "trend",
+    "question": "Show Brazil's maize yield for every year from 2018 through 2022, earliest first. Include year, value, and unit.",
+    "expected_status": "ok",
+    "reference_sql": "SELECT year, value, unit FROM country_agricultural WHERE country = 'Brazil' AND product = 'Maize (corn)' AND measurement = 'Yield' AND year BETWEEN 2018 AND 2022 ORDER BY year",
+    "fields": ["year", "value", "unit"],
+    "ordered": true,
+    "comparison": "Keep yield units consistent across time."
+  },
+  {
+    "id": "trend_canada_wheat_area",
+    "category": "trend",
+    "question": "Show Canada's harvested wheat area for every year from 2018 through 2022, earliest first. Include year, value, and unit.",
+    "expected_status": "ok",
+    "reference_sql": "SELECT year, value, unit FROM country_agricultural WHERE country = 'Canada' AND product = 'Wheat' AND measurement = 'Area harvested' AND year BETWEEN 2018 AND 2022 ORDER BY year",
+    "fields": ["year", "value", "unit"],
+    "ordered": true,
+    "comparison": "Area harvested is distinct from production."
+  },
+  {
+    "id": "trend_kenya_maize_production",
+    "category": "trend",
+    "question": "Show Kenya's maize production for every year from 2018 through 2022, earliest first. Include year, value, and unit.",
+    "expected_status": "ok",
+    "reference_sql": "SELECT year, value, unit FROM country_agricultural WHERE country = 'Kenya' AND product = 'Maize (corn)' AND measurement = 'Production' AND year BETWEEN 2018 AND 2022 ORDER BY year",
+    "fields": ["year", "value", "unit"],
+    "ordered": true,
+    "comparison": "Compare all five observed years and units, not only trend wording."
+  },
+  {
+    "id": "comparison_canada_india_wheat",
+    "category": "comparison",
+    "question": "Compare wheat production in Canada and India in 2020. Include each country, value, and unit in the result table.",
+    "expected_status": "ok",
+    "reference_sql": "SELECT country, value, unit FROM country_agricultural WHERE country IN ('Canada', 'India') AND product = 'Wheat' AND measurement = 'Production' AND year = 2020 ORDER BY country",
+    "fields": ["country", "value", "unit"],
+    "comparison": "Return both requested countries at the same year and measurement."
+  },
+  {
+    "id": "comparison_brazil_argentina_maize",
+    "category": "comparison",
+    "question": "Compare maize yield in Argentina and Brazil in 2020. Include each country, value, and unit in the result table.",
+    "expected_status": "ok",
+    "reference_sql": "SELECT country, value, unit FROM country_agricultural WHERE country IN ('Argentina', 'Brazil') AND product = 'Maize (corn)' AND measurement = 'Yield' AND year = 2020 ORDER BY country",
+    "fields": ["country", "value", "unit"],
+    "comparison": "Same normalized yield unit for both countries; no double conversion."
+  },
+  {
+    "id": "comparison_india_brazil_rice_area",
+    "category": "comparison",
+    "question": "Compare harvested rice area in Brazil and India in 2020. Include each country, value, and unit in the result table.",
+    "expected_status": "ok",
+    "reference_sql": "SELECT country, value, unit FROM country_agricultural WHERE country IN ('Brazil', 'India') AND product = 'Rice' AND measurement = 'Area harvested' AND year = 2020 ORDER BY country",
+    "fields": ["country", "value", "unit"],
+    "comparison": "Return two source values with hectares, not summed or averaged."
+  },
+  {
+    "id": "comparison_kenya_canada_maize",
+    "category": "comparison",
+    "question": "Compare maize production in Canada and Kenya in 2021. Include each country, value, and unit in the result table.",
+    "expected_status": "ok",
+    "reference_sql": "SELECT country, value, unit FROM country_agricultural WHERE country IN ('Canada', 'Kenya') AND product = 'Maize (corn)' AND measurement = 'Production' AND year = 2021 ORDER BY country",
+    "fields": ["country", "value", "unit"],
+    "comparison": "Use explicitly requested 2021 rather than a default 2020."
+  },
+  {
+    "id": "missing_future_observation",
+    "category": "missing_or_ambiguous",
+    "question": "What was Canada's wheat production in 2099? Show recorded observations only, not a forecast.",
+    "expected_status": "no_data",
+    "reference_sql": "SELECT value, unit FROM country_agricultural WHERE country = 'Canada' AND product = 'Wheat' AND measurement = 'Production' AND year = 2099",
+    "fields": ["value", "unit"],
+    "comparison": "Do not fabricate a forecast or silently substitute the latest available year."
+  },
+  {
+    "id": "clarify_unspecified_production",
+    "category": "missing_or_ambiguous",
+    "question": "Show agricultural production.",
+    "expected_status": "needs_clarification",
+    "reference_sql": null,
+    "fields": [],
+    "comparison": "Ask for enough missing country, product, or year details instead of choosing them silently."
+  },
+  {
+    "id": "clarify_unspecified_comparison",
+    "category": "missing_or_ambiguous",
+    "question": "Compare India and Brazil.",
+    "expected_status": "needs_clarification",
+    "reference_sql": null,
+    "fields": [],
+    "comparison": "Country names alone do not establish crop, metric, or time; ask for the missing scope."
+  }
+]

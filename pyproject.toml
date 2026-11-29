@@ -1,0 +1,31 @@
+[build-system]
+requires = ["hatchling>=1.26,<2"]
+build-backend = "hatchling.build"
+
+[project]
+name = "cse412-codex-db"
+version = "0.1.0"
+description = "Isolated Codex agent for the CSE 412 agricultural database"
+requires-python = ">=3.11"
+dependencies = [
+  "psycopg[binary]>=3.2,<4",
+  "sqlglot>=28,<30",
+  "mcp>=1.20,<2",
+  "streamlit>=1.50,<2",
+  "filelock>=3.20,<4",
+  "python-dotenv>=1.2,<2",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8,<10", "ruff>=0.14,<1"]
+
+[project.scripts]
+codex-db = "codex_db.cli:main"
+codex-db-mcp = "codex_db.mcp_server:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/codex_db"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["live: requires the configured real database or model"]
