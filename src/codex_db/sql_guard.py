@@ -6,7 +6,9 @@ import sqlglot
 from sqlglot import exp
 from sqlglot.optimizer.scope import Scope, traverse_scope
 
-ALLOWED_VIEWS = frozenset({"country_agricultural", "agricultural_data"})
+from .collections import COLLECTIONS
+
+ALLOWED_VIEWS = frozenset(COLLECTIONS)
 SAFE_FUNCTIONS = frozenset(
     {
         "ABS",

@@ -17,9 +17,15 @@ HTTP application server, a custom Codex fork, a vector database, or a frontend
 build toolchain. This keeps installation and interface integration small while
 preserving an inspectable SQL path.
 
-The default collection is the real FAOSTAT six-country view. Satellite retrieval,
-forecasting, unrestricted database writes, and a global country leaderboard are
-outside the implemented scope. These limits matter when comparing the app with
+The original collection is the real FAOSTAT six-country view. Full setup adds
+actual normalized QCL relations and a reviewed 202-reporting-area collection,
+including global rankings, crop shares and geographic grouping. An optional separate
+collection exposes actual satellite-derived WorldCover 2021 herbaceous-crop
+land-cover statistics for eight FAO reporting areas; see [source and import details](SATELLITE.md).
+It does not classify new images or measure named-crop production/yield/harvested
+area. Forecasting and unrestricted database writes remain outside the implemented
+scope. The global leaderboard uses reviewed current reporting areas rather than
+a sovereignty classification. These limits matter when comparing the app with
 the original proposal and the final-phase 6-point alignment criterion.
 
 ## 2. Architecture and request lifecycle
@@ -94,6 +100,11 @@ model's private reasoning or a separate query execution engine.
 faostat_s (14 raw text columns)
   -> agricultural_data (typed and filtered real observations)
       -> country_agricultural (join to country.country_name; six countries)
+  -> faostat country/item/element/observation relations (all source records)
+      -> normalized_agricultural (current canonical reporting areas, numeric values)
+FAO LC pinned source extract
+  -> satellite_dataset / satellite_observation
+      -> satellite_agricultural (eight WorldCover 2021 estimates)
 ```
 
 The supplied snapshot was independently restored and checked:
@@ -103,8 +114,11 @@ The supplied snapshot was independently restored and checked:
 | `public.faostat_s` | 4,209,110 | Raw FAOSTAT Crops and Livestock Products records. |
 | `public.agricultural_data` | 4,114,755 | Four-digit years and numeric values accepted by the view filters. Includes geographic aggregates. |
 | `public.country_agricultural` | 150,781 | Records matching Argentina, Brazil, Canada, China, India and Kenya in `country`. |
+| `faostat.observation` | 4,209,110 | All original records, including 94,355 NULL source values and original flags/notes/text. |
+| `public.normalized_agricultural` | 2,952,061 | Observed numeric records for the 202 reviewed current reporting areas. |
+| `public.satellite_agricultural` | 8 | Estimated herbaceous-crop land-cover area, WorldCover 2021, hectares. |
 
-The app's six-column view contract is:
+The app's shared six-column core contract is:
 
 | Column | Application type | Meaning |
 | --- | --- | --- |
@@ -127,6 +141,13 @@ do not expose per-observation estimate/status flags or notes. Snapshot-wide or
 per-label year ranges do not prove that every country/product combination has
 every requested year.
 
+The normalized view extends that core with `country_code`, `item_code`,
+`element_code`, `item_type`, `hemisphere`, `region`, and `source_flag`. Facts retain
+all raw notes/text and NULL values; the public query view filters missing numeric
+values. The schema tool validates the selected view's full column order. See
+[normalization](NORMALIZATION.md) for grain and unit checks, and
+[geographic provenance](GEOGRAPHY.md) for canonical areas and grouping limits.
+
 ### Relationship to the Phase 2 schema
 
 The database also retains the nine normalized tables: `country`, `country_region`,
@@ -138,14 +159,19 @@ membership; satellite results reference country/item.
 
 The earlier seed contains synthetic observations and placeholder satellite data.
 The running agent does **not** query those tables as a fallback for missing real
-records. Its real-data path uses `faostat_s` and the views above, with the `country`
-dimension defining the six-country subset. It does not demonstrate every relation
-or original proposal feature merely because those tables exist in the dump.
+records. The original view uses the public `country` dimension for its six-country
+subset. The full release instead populates analogous real relations under the
+`faostat` schema; its query view joins actual country/item/element/fact records.
+Crop/livestock subtypes and a single country-region membership are populated and
+validated. Source satellite classes use separate provenance/observation tables
+because their classifications and measurement meaning differ from QCL products.
 
-The reader is granted SELECT on `agricultural_data`, `country_agricultural`, and
-the duplicate `country_agricultural_data` view. The app's configured SQL allowlist
-supports only `country_agricultural` or `agricultural_data`, and permits only the
-selected view in each query. Richer `faostat_*observations` views and raw tables
+The original reader grants cover `agricultural_data`, `country_agricultural`, and
+the duplicate `country_agricultural_data` view. Full setup additionally grants
+the normalized and satellite views. The app's SQL allowlist recognizes
+`country_agricultural`, `agricultural_data`, `normalized_agricultural`, and
+`satellite_agricultural`, and permits only the selected view in each query.
+Richer legacy `faostat_*observations` views and raw tables
 are not part of the reader contract.
 
 ## 5. Public API and frontend integration
@@ -353,6 +379,23 @@ Follow the [User Guide startup steps](USER_GUIDE.md#2-start-the-application).
 [`setup_engine.py`](../scripts/setup_engine.py) uses project-scoped npm installation
 with lifecycle scripts disabled. It installs no global command or desktop app.
 The model service and weights remain separate prerequisites.
+On Windows the installer invokes `node.exe` with npm's `npm-cli.js` directly,
+and the resolver selects the project-local `codex.exe`. Child processes receive
+a system-only Windows PATH, not a personal Codex PATH. Timeout cleanup targets
+the request PID and descendants using `taskkill /T /F`; failed utility execution
+or an already-exited parent can prevent complete descendant cleanup. See the
+[Windows operator checklist](WINDOWS.md). Tests of Windows branches on macOS do
+not establish a complete Windows installation.
+
+The [satellite import](SATELLITE.md) is optional and uses a small attributed
+source snapshot. Its own tables retain original units, flags and provenance;
+`satellite_agricultural` exposes the same six-column query contract with areas
+converted from source 1000 ha to ha. It never reads the synthetic `satellite_result`.
+Configure `CODEX_DB_COLLECTIONS` to expose installed collections in the sidebar.
+Changing collection clears history and subsequent requests use only that view;
+the SQL guard prevents cross-collection joins. Schema, metadata, result evidence
+and UI captions all identify the selected source. One-year satellite results do
+not produce a time-series chart.
 
 [`setup_database.py`](../scripts/setup_database.py) requires supplied PostgreSQL
 18 executables and a trusted dump. It initializes `.runtime/postgres/data`, uses
@@ -397,7 +440,8 @@ can otherwise retain an older value.
 | --- | --- |
 | `CODEX_DB_DSN` | Required dedicated PostgreSQL reader connection. Never admin. |
 | `CODEX_DB_ROOT` | Current working directory; location of `.env`, `.runtime/` and project engine. Launch from the repository root. |
-| `CODEX_DB_VIEW` | `country_agricultural`; alternative `agricultural_data` includes aggregates. |
+| `CODEX_DB_VIEW` | `country_agricultural`; alternative `agricultural_data` includes aggregates; optional `satellite_agricultural` requires its snapshot import. |
+| `CODEX_DB_COLLECTIONS` | Optional comma-separated installed view names exposed in the UI; defaults to `CODEX_DB_VIEW`. |
 | `CODEX_DB_MODEL` | `qwen3.6:35b-a3b-q8_0`. |
 | `CODEX_DB_MODEL_URL` | `http://127.0.0.1:11434/v1`; Responses-compatible endpoint base URL. |
 | `CODEX_DB_MODEL_API_KEY` | Optional project-specific bearer key; no implicit personal credentials. |
@@ -406,6 +450,11 @@ can otherwise retain an older value.
 | `CODEX_DB_DIAGNOSTICS` | `1` writes local non-reasoning runtime events under `artifacts/`. |
 | `CODEX_DB_TEST_DSN` | Opt-in live reader tests/reference query connection. |
 | `CODEX_DB_TEST_ADMIN_DSN` | Opt-in isolated-admin rejection test; never model execution credentials. |
+| `CODEX_DB_TEST_SATELLITE_DSN` | Opt-in reader tests against the real satellite snapshot. |
+| `CODEX_DB_TEST_NORMALIZED_DSN` | Opt-in reader tests for the normalized collection and base-table denials. |
+| `CODEX_DB_NORMALIZATION_TEST_DSN` | Disposable normalized-database administrator for rollback-based source/classification tampering tests. |
+| `CODEX_DB_SATELLITE_TEST_ADMIN_DSN` | Disposable database administrator for transactional satellite import tests. |
+| `CODEX_DB_REFERENCE_DSN` | Authorized read-only source-reference connection for the next-stage checker; never passed to model tools. |
 
 ## 10. Verification and reproduction evidence
 
@@ -454,6 +503,25 @@ under ignored `artifacts/`. The original development checkout holds the recorded
 validation JSONs; a new clone must generate its own evidence rather than assuming
 that ignored files ship with the source.
 
+### Next-stage verification
+
+The preceding evidence table records the initial release. Next-stage verification
+on November 29, 2026 additionally established:
+
+| Check | Actual result |
+| --- | --- |
+| Integrated team-checkout pytest with all six live-test connections | **194 passed, no skips**. UI tests use temporary configuration rather than a developer's `.env`. |
+| Source normalization | All 4,209,110 facts, source text/flags/notes and unit transformations compared; 94,355 NULLs preserved; source and classification tampering rejected without overwriting. |
+| Offline satellite snapshot | Actual FAO archive and exact eight-row extract matched; first import eight, repeat zero; reader cannot access base tables. |
+| Full database export and clean restore | 89,766,865-byte PostgreSQL 18 custom dump restored to another empty database; raw/fact/view counts match and no unvalidated constraints. The generated dump stays in ignored local artifacts; the original submitted dump is unchanged. |
+| Fresh database-helper workflow on the same host | `--database agriculture_app` created a new project cluster, restored the original dump, normalized and imported satellite data, and served reader queries. Test cluster stopped after validation. This is not Windows proof. |
+| Actual next-stage model questions | Six of eight normalized cases passed initially; wheat passed replay. The original Nigeria prompt still fails its single-row contract, while a separately explicit single-row prompt passed with exact values and caveats. See [query evidence](QUERY_COVERAGE.md). |
+| Satellite model questions | Lookup and comparison passed initially; missing-year no-data passed replay. Historical failure retained. |
+| Integrated browser | Team checkout's own engine displayed the correct global top ten, source switching cleared history, and the satellite lookup displayed 2,641,030 ha with source/metric/estimate notices. |
+
+These checks are separate from the initial twenty-question evaluation. They do
+not establish a pristine single-run pass for every natural-language variant.
+
 ## 11. Review priorities and remaining limitations
 
 Teammates should review the following boundaries before extending or deploying:
@@ -461,9 +529,12 @@ Teammates should review the following boundaries before extending or deploying:
 1. **Question meaning:** result ownership and units do not prove that generated
    SQL answers the intended question. Add independent references for new features,
    especially multi-series missing years, derived metrics and aggregate units.
-2. **Data/proposal alignment:** six-country real-data views are implemented. Raw
-   flags/notes, a normalized real observation import, satellite results, forecasting
-   and globally filtered country rankings require separate work if promised.
+2. **Data/proposal alignment:** full setup uses real normalized QCL observations,
+   current reporting-area rankings and explicit geographic groups. A separate
+   satellite-derived land-cover snapshot has source and metric limitations;
+   neither physical hemispheric production allocation nor forecasting is supplied. See
+   [proposal query coverage](QUERY_COVERAGE.md); source-reference success alone
+   does not demonstrate agent success.
 3. **Performance:** request-local metadata is rescanned for each question; raw
    regex/cast views can be expensive. Measure before adding indexes, a shared cache
    or materialized views. The current UI is for a local demonstration, not a
@@ -471,19 +542,24 @@ Teammates should review the following boundaries before extending or deploying:
 4. **Platform/provider portability:** actual validation is macOS arm64,
    PostgreSQL 18.7, Ollama 0.40.18, and the named Qwen model. The model is large.
    Linux, Windows, other physical machines and other providers are not verified.
-   The engine resolver currently expects a Unix-style `bin/codex`; Windows may
-   require resolver/launcher and sandbox changes, not just a different DSN.
+   Windows-specific resolver/installer/environment/process-tree paths have
+   automated coverage. Full Windows model-backed validation remains pending;
+   native PostgreSQL TCP restore instructions avoid the Unix service helper.
 5. **Answer language:** original tables are guarded; valid model JSON prose can
    still contain unsupported interpretation or misleading rounding. Review the
    answer against the table and source, especially for calculations not returned
    explicitly by SQL. Plain-prose fallback deliberately uses a program summary.
+   Some broad crop-share questions can return a full ranking instead of one
+   winner; request the desired row count explicitly. This limitation is preserved
+   in the acceptance evidence rather than being reclassified as a pass.
 6. **Deployment/privacy:** adding public hosting, accounts, shared credentials or
    a remote model changes the security/data boundary. The current app binds to
    loopback and is not a production authorization layer.
 
-Application source and the dump are together in the local team integration branch
-`feat/isolated-database-agent`, prepared for teammate review before merging to
-`main`. No dependency on another checkout's absolute path is needed.
+The initial application branch is merged into team `main`. Next-stage changes
+are prepared on `feat/portable-satellite-integration` for review. The original dump
+is preserved; satellite installation adds its attributed snapshot with the
+documented import step. No dependency on another checkout's absolute path is needed.
 Include the reviewed source, this guide's companion user manual, and image files
 when preparing the final submission; final video/report/contribution/peer-review
 deliverables remain separate team work. The final grading mapping is the last

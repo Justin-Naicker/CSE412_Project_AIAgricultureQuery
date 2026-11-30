@@ -1,0 +1,161 @@
+# Full database setup: normalized QCL and satellite land cover
+
+Use this path for the full application. It restores the original team dump,
+normalizes its actual QCL records, and adds the small real satellite snapshot.
+The earlier six-country demonstration remains available as a separate collection.
+No network or GIS library is needed for either data import.
+
+Work in the team checkout containing `database/agriculture_db.dump`. Install
+dependencies and the independent official engine first:
+
+```sh
+uv sync --extra dev
+uv run python scripts/setup_engine.py
+```
+
+The model service must be available separately. These steps do not install or
+reconfigure a personal Codex app, the model service, or a system database.
+
+## 1. Restore into a fresh database
+
+Use PostgreSQL 18 and a new database named `agriculture_app`. Keep the original
+demo, staging data and dump. Do not load over an existing application database.
+
+### macOS/Linux project server
+
+With installed PostgreSQL 18 binaries:
+
+```sh
+uv run python scripts/setup_database.py --pg-bin /path/to/postgresql18/bin --dump database/agriculture_db.dump --database agriculture_app
+```
+
+The helper uses a project-local server on port 55439 and a private Unix socket.
+A fresh installation writes a restricted reader connection to ignored `.env`.
+An existing `.env` is retained. If its connection still names an older database,
+change only its `dbname` after this new database passes validation, retaining the
+private reader password. The helper refuses to reset a pre-existing reader role
+when no matching local connection configuration is available.
+
+Set an administrator connection for the two import commands below. For the
+default private socket, in a POSIX shell:
+
+```sh
+export CODEX_DB_ADMIN_DSN="host='$(pwd)/.runtime/postgres/socket' port=55439 dbname=agriculture_app user=project_admin"
+```
+
+If setup used `--socket-dir` or `--port`, use those actual values instead.
+Administrator access is for installation only; never put this connection in
+`CODEX_DB_DSN` or screenshots.
+
+### Windows or an existing PostgreSQL 18 server
+
+Follow the native tools and password steps in [Windows setup](WINDOWS.md), using
+`agriculture_app` in place of `agriculture_db` in `createdb`, `pg_restore`, `psql`
+and connection settings. If using the original `agent_permissions.sql`, change
+its database-specific `GRANT CONNECT` target to `agriculture_app` before running
+it. Preserve its restricted reader role settings.
+
+Set `CODEX_DB_ADMIN_DSN` privately in the terminal to this fresh database's
+administrator connection. In PowerShell, environment assignments use
+`$env:CODEX_DB_ADMIN_DSN = '...'`. Do not save the administrator connection as the
+application reader. The same Python import commands work on all platforms.
+
+## 2. Import the reviewed data
+
+```sh
+uv run python scripts/build_geography.py --check-only
+uv run python scripts/normalize_faostat.py
+uv run python scripts/satellite_import.py
+```
+
+The normalizer protects known existing demonstration/course database names. It
+uses a new `faostat` schema with country, region, country-region, item, crop,
+livestock, element and observation relations. The historical synthetic `public`
+tables and old views remain intact. It verifies source grain, dimension mappings,
+units, all source/fact values, original flags/notes and the reviewed geography
+checksum. Changes to a previously imported source are rejected for review.
+
+The two importers are repeatable: an identical repeat reports zero inserted
+facts rather than duplicating records. They refuse conflicting existing data.
+Source flags and missing QCL values remain preserved; query views omit missing
+numeric values instead of turning them into zero.
+
+Expected counts for this pinned snapshot:
+
+| Relation or registry | Rows |
+| --- | ---: |
+| `public.faostat_s` | 4,209,110 |
+| `faostat.observation` | 4,209,110 |
+| Missing numeric observations preserved in `faostat.observation` | 94,355 |
+| `faostat.country` (all source areas, including excluded records) | 244 |
+| Canonical current reporting areas | 202 |
+| `faostat.item` | 301 |
+| `faostat.element` | 14 |
+| `public.normalized_agricultural` | 2,952,061 |
+| `public.country_agricultural` (original six-country collection) | 150,781 |
+| `public.satellite_agricultural` | 8 |
+
+See [geographic policy](GEOGRAPHY.md) for current reporting areas, one macroregion
+per area and whole-area Northern/Southern/Both grouping. See
+[satellite provenance](SATELLITE.md) for the distinct WorldCover metric. Neither
+view uses synthetic values as a fallback.
+
+## 3. Grant the views and select collections
+
+Using an administrator in the same fresh database, grant only the required
+read views to the existing restricted application reader:
+
+```sql
+GRANT CONNECT ON DATABASE agriculture_app TO agricultural_agent;
+GRANT USAGE ON SCHEMA public TO agricultural_agent;
+GRANT SELECT ON public.normalized_agricultural,
+                public.satellite_agricultural,
+                public.country_agricultural TO agricultural_agent;
+```
+
+Keep the reader's `default_transaction_read_only=on` and 10-second statement
+timeout. Do not grant access to `faostat` base tables or `faostat_s`. The view
+owner supplies the base-table access needed for the read views.
+
+In private `.env`, retain the reader password and model settings, set its reader
+connection's `dbname=agriculture_app`, then configure:
+
+```dotenv
+CODEX_DB_VIEW=normalized_agricultural
+CODEX_DB_COLLECTIONS=normalized_agricultural,satellite_agricultural,country_agricultural
+```
+
+Unset the temporary administrator environment value after installation. Restart
+the interface:
+
+```sh
+uv run codex-db --ui
+```
+
+The sidebar opens on **Global reporting areas**. Switching sources clears the
+conversation. The original collection retains composite China; the normalized
+collection uses mainland and separate reporting areas. The satellite collection
+follows its own original FAO reporting definitions. Always name the collection
+when comparing results.
+
+## 4. Verify and package
+
+Try global wheat production top ten in 2021, Nigeria's recorded crop harvested-area
+share, Colombia's coffee yield, a regional/hemisphere production grouping, and
+the satellite Kenya example. Inspect units, selected years and actual SQL.
+[Query coverage](QUERY_COVERAGE.md) describes independent source references and
+the semantic limitations that a numerical comparison alone cannot establish.
+
+Run `uv run pytest -q` for automated checks. Real database tests require their
+documented test connections; a skipped live test is not an acceptance pass.
+The raw-reference evaluator uses a separate authorized connection and never
+passes that access to the model. A full Windows run still needs the actual-machine
+checklist in the Windows guide.
+
+For submission, the original dump plus these pinned offline CSV/JSON/SQL/import
+files reconstruct the full database. Alternatively export the verified fresh
+database as a separate PostgreSQL 18 custom-format dump, then test restoring it
+to another empty database with `--no-owner --no-privileges --exit-on-error`.
+Keep the original dump and private credentials out of accidental replacements;
+dump exports do not include role passwords. Include the matching code revision
+and these instructions with whichever database artifact is submitted.

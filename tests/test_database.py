@@ -64,6 +64,17 @@ def test_limit_fetches_extra_row_and_blocks_complete_verification():
     assert not tools.verify_result(result["result_id"])["passed"]
 
 
+def test_verifier_rejects_stale_rows_after_a_later_query_or_failure():
+    tools = fake_tools([{"value": 10, "unit": "ha"}])
+    first = tools.execute_sql("SELECT value,unit FROM country_agricultural")
+    assert tools.verify_result(first["result_id"])["passed"]
+    second = tools.execute_sql("SELECT value,unit FROM country_agricultural LIMIT 1")
+    assert "latest" in tools.verify_result(first["result_id"])["error"]
+    assert tools.verify_result(second["result_id"])["passed"]
+    assert "error" in tools.execute_sql("DELETE FROM country_agricultural")
+    assert not tools.verify_result(second["result_id"])["passed"]
+
+
 def test_missing_years_and_mixed_units_are_visible():
     tools = fake_tools([{"year": 2020, "unit": "t"}, {"year": 2022, "unit": "ha"}])
     result = tools.execute_sql("SELECT year,unit FROM country_agricultural")

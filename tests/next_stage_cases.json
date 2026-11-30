@@ -1,0 +1,148 @@
+[
+  {
+    "id": "proposal_kenya_maize_yield",
+    "category": "proposal",
+    "question": "Show Kenya's maize yield for every year from 2010 through 2022, earliest first. Include year, value, and unit.",
+    "expected_status": "ok",
+    "reference_sql": "SELECT year::integer AS year, value::numeric / 1000 AS value, 't/ha' AS unit FROM public.faostat_s WHERE area_code = '114' AND item_code = '56' AND element_code = '5412' AND unit = 'kg/ha' AND year BETWEEN '2010' AND '2022' AND value ~ '^-?[0-9]+([.][0-9]+)?$' ORDER BY year",
+    "fields": [
+      "year",
+      "value",
+      "unit"
+    ],
+    "ordered": true,
+    "comparison": "Thirteen inclusive annual observations, converted once from source kg/ha to t/ha. Missing years must be disclosed rather than estimated.",
+    "view": "normalized_agricultural"
+  },
+  {
+    "id": "proposal_global_wheat_top10",
+    "category": "proposal",
+    "question": "Show the global top 10 non-overlapping country reporting areas by wheat production in 2021, largest first. Use China, mainland separately from its other reporting areas, excluding the composite China total and regional aggregates. Include country, value, and unit.",
+    "expected_status": "ok",
+    "reference_sql": "SELECT area AS country, value::numeric AS value, unit FROM public.faostat_s WHERE item_code = '15' AND element_code = '5510' AND unit = 't' AND year = '2021' AND area_code::integer < 5000 AND area_code <> '351' AND value ~ '^-?[0-9]+([.][0-9]+)?$' ORDER BY value DESC, country LIMIT 10",
+    "fields": [
+      "country",
+      "value",
+      "unit"
+    ],
+    "ordered": true,
+    "comparison": "Exclude source aggregate area codes >=5000 and composite China351. This snapshot-specific reference uses non-overlapping reporting areas, not an assertion that every reporting area is a sovereign country. Future snapshots require rechecking their area registry.",
+    "view": "normalized_agricultural"
+  },
+  {
+    "id": "proposal_nigeria_area_share",
+    "category": "proposal",
+    "question": "Which individual crop had the largest share of Nigeria's recorded harvested crop area in 2021? Exclude aggregate crop groups. Use the sum of observed individual crop harvested areas as the denominator. Include product, area_ha, recorded_total_ha, and share_percent, and explain missing observations.",
+    "expected_status": "ok",
+    "reference_sql": "WITH crops AS (SELECT item AS product, value::numeric AS area_ha FROM public.faostat_s WHERE area_code = '159' AND element_code = '5312' AND unit = 'ha' AND year = '2021' AND ltrim(item_code_cpc, chr(39)) NOT LIKE 'F%' AND value ~ '^-?[0-9]+([.][0-9]+)?$'), total AS (SELECT sum(area_ha) AS recorded_total_ha FROM crops) SELECT product, area_ha, recorded_total_ha, 100 * area_ha / NULLIF(recorded_total_ha, 0) AS share_percent FROM crops CROSS JOIN total ORDER BY area_ha DESC, product LIMIT 1",
+    "fields": [
+      "product",
+      "area_ha",
+      "recorded_total_ha",
+      "share_percent"
+    ],
+    "comparison": "Exclude CPC F-prefixed aggregate products so cereals/root/oilcrop totals do not duplicate individual crops. Missing source values do not become zero. Denominator is observed harvested crop area, not physical land area; multiple cropping can count repeated harvests. Snapshot has missing Plantains and cooking bananas and Other fibre crops records.",
+    "view": "normalized_agricultural"
+  },
+  {
+    "id": "proposal_colombia_coffee_yield",
+    "category": "proposal",
+    "question": "Show Colombia's green coffee yield for each recorded year since 2000 through the latest year in this snapshot, earliest first. Include year, value, and unit.",
+    "expected_status": "ok",
+    "reference_sql": "SELECT year::integer AS year, value::numeric / 1000 AS value, 't/ha' AS unit FROM public.faostat_s WHERE area_code = '44' AND item_code = '656' AND element_code = '5412' AND unit = 'kg/ha' AND year >= '2000' AND year ~ '^[0-9]{4}$' AND value ~ '^-?[0-9]+([.][0-9]+)?$' ORDER BY year",
+    "fields": [
+      "year",
+      "value",
+      "unit"
+    ],
+    "ordered": true,
+    "comparison": "Use Coffee, green rather than processed coffee. The current snapshot contains 25 observations from2000 through2024. No extrapolation beyond the snapshot.",
+    "view": "normalized_agricultural"
+  },
+  {
+    "id": "proposal_india_brazil_sugarcane_15years",
+    "category": "proposal",
+    "question": "Compare sugar cane yield in India and Brazil for the latest 15 calendar years ending at their latest common observed year in the database. State the chosen range and include country, year, value, and unit for every available year, ordered by country then year.",
+    "expected_status": "ok",
+    "reference_sql": "WITH eligible AS (SELECT area AS country, year::integer AS year, value::numeric / 1000 AS value, 't/ha' AS unit FROM public.faostat_s WHERE area_code IN ('100', '21') AND item_code = '156' AND element_code = '5412' AND unit = 'kg/ha' AND year ~ '^[0-9]{4}$' AND value ~ '^-?[0-9]+([.][0-9]+)?$'), common_years AS (SELECT year FROM eligible GROUP BY year HAVING count(DISTINCT country) = 2), endpoint AS (SELECT max(year) AS last_year FROM common_years) SELECT country, year, value, unit FROM eligible CROSS JOIN endpoint WHERE year BETWEEN last_year - 14 AND last_year ORDER BY country, year",
+    "fields": [
+      "country",
+      "year",
+      "value",
+      "unit"
+    ],
+    "ordered": true,
+    "comparison": "Latest common observed year, not system clock, defines the disclosed range. Current source2010-2024 yields30 observations. Verify coverage per country, not only union of returned years. Yields are not summed.",
+    "view": "normalized_agricultural"
+  },
+  {
+    "id": "proposal_hemisphere_pilot_scope",
+    "category": "proposal_partial_scope",
+    "superseded_by": "global_registry_hemisphere_2021",
+    "superseded_reason": "The legacy six-column pilot view has no hemisphere metadata. The current global reporting-area collection provides the implemented replacement; this old reference remains for historical inspection only.",
+    "question": "For the six pilot countries Argentina, Brazil, Canada, China, India, and Kenya, compare total recorded maize production in 2021 grouped by their recorded hemisphere classification. Keep countries classified Both in a separate group. Include hemisphere, value, and unit, sorted by hemisphere. This is a pilot-country comparison, not a global hemisphere total.",
+    "expected_status": "ok",
+    "reference_sql": "SELECT c.hemisphere, sum(s.value::numeric) AS value, 't' AS unit FROM public.faostat_s s JOIN public.country c ON c.country_name = s.area WHERE s.area IN ('Argentina', 'Brazil', 'Canada', 'China', 'India', 'Kenya') AND s.item_code = '56' AND s.element_code = '5510' AND s.unit = 't' AND s.year = '2021' AND s.value ~ '^-?[0-9]+([.][0-9]+)?$' GROUP BY c.hemisphere ORDER BY c.hemisphere",
+    "fields": [
+      "hemisphere",
+      "value",
+      "unit"
+    ],
+    "ordered": true,
+    "comparison": "Existing pilot classification: ArgentinaSouthern; Canada/China/IndiaNorthern; Brazil/KenyaBoth. Keep Both separate; no unsupported division of national production across hemispheres. This case does not establish global hemisphere coverage.",
+    "view": "country_agricultural"
+  },
+  {
+    "id": "livestock_india_cattle_stocks",
+    "category": "livestock",
+    "question": "What were India's cattle stocks in 2020? Use the individual Cattle product, not Cattle and Buffaloes. Include value and the database's recorded unit.",
+    "expected_status": "ok",
+    "reference_sql": "SELECT value::numeric AS value, unit FROM public.faostat_s WHERE area_code = '100' AND item_code = '866' AND element_code = '5111' AND year = '2020' AND unit = 'An' AND value ~ '^-?[0-9]+([.][0-9]+)?$'",
+    "fields": [
+      "value",
+      "unit"
+    ],
+    "comparison": "Source result194939240 An. Do not add Cattle and Buffaloes or silently multiply values from1000 An series. A source-unit-preserving result is required here.",
+    "view": "normalized_agricultural"
+  },
+  {
+    "id": "growth_brazil_maize_2020_2021",
+    "category": "growth",
+    "question": "What was the percentage change in Brazil's maize production from 2020 to 2021? Return start_value, end_value, change_percent, and unit. Use 2020 as the base and keep the source production unit.",
+    "expected_status": "ok",
+    "reference_sql": "WITH endpoints AS (SELECT max(CASE WHEN year = '2020' THEN value::numeric END) AS start_value, max(CASE WHEN year = '2021' THEN value::numeric END) AS end_value FROM public.faostat_s WHERE area_code = '21' AND item_code = '56' AND element_code = '5510' AND unit = 't' AND year IN ('2020', '2021') AND value ~ '^-?[0-9]+([.][0-9]+)?$') SELECT start_value, end_value, 100 * (end_value - start_value) / NULLIF(start_value, 0) AS change_percent, 't' AS unit FROM endpoints",
+    "fields": [
+      "start_value",
+      "end_value",
+      "change_percent",
+      "unit"
+    ],
+    "comparison": "Signed percentage change=(2021-2020)/2020*100, not CAGR or absolute change. No division by zero or synthetic missing values. Source endpoints103990935t and88272116t.",
+    "view": "normalized_agricultural"
+  },
+  {
+    "id": "global_registry_hemisphere_2021",
+    "category": "geography",
+    "question": "Compare total maize production in 2021 across the canonical reporting areas, grouped by their recorded hemisphere classification. Keep Both and Unknown separate when present; do not split national production. Include hemisphere, value, unit, and reporting_areas (the count of reporting areas with observed maize production in each group), ordered by hemisphere. State that these are statistical reporting-area groups.",
+    "expected_status": "ok",
+    "reference_sql": "SELECT g.hemisphere,sum(s.value::numeric) AS value,'t' AS unit,count(*) AS reporting_areas FROM public.faostat_s s JOIN (VALUES ('1','Northern'), ('2','Northern'), ('3','Northern'), ('4','Northern'), ('7','Southern'), ('8','Northern'), ('9','Southern'), ('10','Southern'), ('11','Northern'), ('12','Northern'), ('13','Northern'), ('14','Northern'), ('16','Northern'), ('18','Northern'), ('19','Southern'), ('20','Southern'), ('21','Both'), ('23','Northern'), ('25','Southern'), ('26','Northern'), ('27','Northern'), ('28','Northern'), ('29','Southern'), ('32','Northern'), ('33','Northern'), ('35','Northern'), ('37','Northern'), ('38','Northern'), ('39','Northern'), ('40','Southern'), ('41','Northern'), ('44','Both'), ('45','Southern'), ('46','Both'), ('47','Southern'), ('48','Northern'), ('49','Northern'), ('50','Northern'), ('52','Northern'), ('53','Northern'), ('54','Northern'), ('55','Northern'), ('56','Northern'), ('57','Northern'), ('58','Both'), ('59','Northern'), ('60','Northern'), ('61','Northern'), ('63','Northern'), ('64','Northern'), ('66','Southern'), ('67','Northern'), ('68','Northern'), ('69','Northern'), ('70','Southern'), ('72','Northern'), ('73','Northern'), ('74','Both'), ('75','Northern'), ('79','Northern'), ('80','Northern'), ('81','Northern'), ('83','Both'), ('84','Northern'), ('86','Northern'), ('87','Northern'), ('89','Northern'), ('90','Northern'), ('91','Northern'), ('93','Northern'), ('95','Northern'), ('96','Northern'), ('97','Northern'), ('98','Northern'), ('99','Northern'), ('100','Northern'), ('101','Both'), ('102','Northern'), ('103','Northern'), ('104','Northern'), ('105','Northern'), ('106','Northern'), ('107','Northern'), ('108','Northern'), ('109','Northern'), ('110','Northern'), ('112','Northern'), ('113','Northern'), ('114','Both'), ('115','Northern'), ('116','Northern'), ('117','Northern'), ('118','Northern'), ('119','Northern'), ('120','Northern'), ('121','Northern'), ('122','Southern'), ('123','Northern'), ('124','Northern'), ('126','Northern'), ('127','Northern'), ('128','Northern'), ('129','Southern'), ('130','Southern'), ('131','Northern'), ('132','Northern'), ('133','Northern'), ('134','Northern'), ('135','Northern'), ('136','Northern'), ('137','Southern'), ('138','Northern'), ('141','Northern'), ('143','Northern'), ('144','Southern'), ('145','Northern'), ('146','Northern'), ('147','Southern'), ('148','Southern'), ('149','Northern'), ('150','Northern'), ('153','Southern'), ('154','Northern'), ('155','Southern'), ('156','Southern'), ('157','Northern'), ('158','Northern'), ('159','Northern'), ('160','Southern'), ('162','Northern'), ('165','Northern'), ('166','Northern'), ('167','Northern'), ('168','Southern'), ('169','Southern'), ('170','Southern'), ('171','Northern'), ('173','Northern'), ('174','Northern'), ('175','Northern'), ('176','Southern'), ('177','Northern'), ('178','Northern'), ('179','Northern'), ('181','Southern'), ('182','Southern'), ('183','Northern'), ('184','Southern'), ('185','Northern'), ('188','Northern'), ('189','Northern'), ('191','Northern'), ('193','Northern'), ('194','Northern'), ('195','Northern'), ('196','Southern'), ('197','Northern'), ('198','Northern'), ('199','Northern'), ('200','Northern'), ('201','Both'), ('202','Southern'), ('203','Northern'), ('207','Northern'), ('208','Northern'), ('209','Southern'), ('210','Northern'), ('211','Northern'), ('212','Northern'), ('213','Northern'), ('214','Northern'), ('215','Southern'), ('216','Northern'), ('217','Northern'), ('219','Southern'), ('220','Northern'), ('221','Northern'), ('222','Northern'), ('223','Northern'), ('225','Northern'), ('226','Both'), ('227','Southern'), ('229','Northern'), ('230','Northern'), ('231','Northern'), ('233','Northern'), ('234','Southern'), ('235','Northern'), ('236','Northern'), ('237','Northern'), ('238','Northern'), ('244','Southern'), ('249','Northern'), ('250','Both'), ('251','Southern'), ('255','Northern'), ('256','Northern'), ('272','Northern'), ('273','Northern'), ('276','Northern'), ('277','Northern'), ('299','Northern')) AS g(area_code,hemisphere) ON g.area_code=s.area_code WHERE s.item_code='56' AND s.element_code='5510' AND s.unit='t' AND s.year='2021' AND s.value ~ '^-?[0-9]+([.][0-9]+)?$' GROUP BY g.hemisphere ORDER BY g.hemisphere",
+    "fields": [
+      "hemisphere",
+      "value",
+      "unit",
+      "reporting_areas"
+    ],
+    "ordered": true,
+    "column_aliases": {
+      "reporting_areas": [
+        "country_count",
+        "area_count",
+        "countries",
+        "countries_count"
+      ]
+    },
+    "geography_registry_sha256": "41301c16d2c01b552bdc3676792af79b793e48844afae041cc433f91d8b72678",
+    "comparison": "Independent raw-source sums joined to a frozen VALUES list copied from the reviewed geography registry, not the normalized view or dimensions. Registry202canonicalareas excludesChina351 in favor ofmainland41 and separateSARreportingareas. Both is separate; this is national reporting-area grouping, not actual production north/south oftheequator.",
+    "view": "normalized_agricultural"
+  }
+]

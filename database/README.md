@@ -4,6 +4,11 @@ This application serves as an agricultural application that allows users to quer
 
 ## Database
 
+For the complete current application, use [full database setup](../docs/DATABASE_UPGRADE.md).
+It preserves the original dump and public demo schema, populates actual normalized
+QCL relations in a fresh database, and imports the small real satellite snapshot.
+The remaining baseline instructions describe the original public schema.
+
 The database contains nine tables:
 
 - country

@@ -1,0 +1,245 @@
+area_code,area_m49,area_name,canonical_reporting,region_code,region_name,hemisphere,min_lat,max_lat,geometry_iso3,classification_note
+1,051,Armenia,true,142,Asia,Northern,38.869043,41.290967,ARM,Current UN M49 country/area matched by source M49 code; single macroregion.
+2,004,Afghanistan,true,142,Asia,Northern,29.391943,38.456396,AFG,Current UN M49 country/area matched by source M49 code; single macroregion.
+3,008,Albania,true,150,Europe,Northern,39.653516,42.647949,ALB,Current UN M49 country/area matched by source M49 code; single macroregion.
+4,012,Algeria,true,002,Africa,Northern,18.986621,37.092383,DZA,Current UN M49 country/area matched by source M49 code; single macroregion.
+7,024,Angola,true,002,Africa,Southern,-18.019727,-4.428906,AGO,Current UN M49 country/area matched by source M49 code; single macroregion.
+8,028,Antigua and Barbuda,true,019,Americas,Northern,16.997168,17.714062,ATG,Current UN M49 country/area matched by source M49 code; single macroregion.
+9,032,Argentina,true,019,Americas,Southern,-55.032129,-21.802539,ARG,Current UN M49 country/area matched by source M49 code; single macroregion.
+10,036,Australia,true,009,Oceania,Southern,-54.749219,-10.051758,AUS,Current UN M49 country/area matched by source M49 code; single macroregion.
+11,040,Austria,true,150,Europe,Northern,46.399707,49.001123,AUT,Current UN M49 country/area matched by source M49 code; single macroregion.
+12,044,Bahamas,true,019,Americas,Northern,20.937402,26.940088,BHS,Current UN M49 country/area matched by source M49 code; single macroregion.
+13,048,Bahrain,true,142,Asia,Northern,25.806787,26.246436,BHR,Current UN M49 country/area matched by source M49 code; single macroregion.
+14,052,Barbados,true,019,Americas,Northern,13.062207,13.317676,BRB,Current UN M49 country/area matched by source M49 code; single macroregion.
+15,058,Belgium-Luxembourg,false,,,Unknown,,,,"Composite, historical, or unmatched reporting area; excluded from canonical current-area comparisons."
+16,050,Bangladesh,true,142,Asia,Northern,20.790430,26.571533,BGD,Current UN M49 country/area matched by source M49 code; single macroregion.
+18,064,Bhutan,true,142,Asia,Northern,26.701563,28.311182,BTN,Current UN M49 country/area matched by source M49 code; single macroregion.
+19,068,Bolivia (Plurinational State of),true,019,Americas,Southern,-22.891699,-9.710449,BOL,Current UN M49 country/area matched by source M49 code; single macroregion.
+20,072,Botswana,true,002,Africa,Southern,-26.854199,-17.787598,BWA,Current UN M49 country/area matched by source M49 code; single macroregion.
+21,076,Brazil,true,019,Americas,Both,-33.742188,5.257959,BRA,Current UN M49 country/area matched by source M49 code; single macroregion.
+23,084,Belize,true,019,Americas,Northern,15.888672,18.482324,BLZ,Current UN M49 country/area matched by source M49 code; single macroregion.
+25,090,Solomon Islands,true,009,Oceania,Southern,-11.832227,-6.608887,SLB,Current UN M49 country/area matched by source M49 code; single macroregion.
+26,096,Brunei Darussalam,true,142,Asia,Northern,4.023975,5.022363,BRN,Current UN M49 country/area matched by source M49 code; single macroregion.
+27,100,Bulgaria,true,150,Europe,Northern,41.243555,44.237793,BGR,Current UN M49 country/area matched by source M49 code; single macroregion.
+28,104,Myanmar,true,142,Asia,Northern,9.875391,28.517041,MMR,Current UN M49 country/area matched by source M49 code; single macroregion.
+29,108,Burundi,true,002,Africa,Southern,-4.455859,-2.312988,BDI,Current UN M49 country/area matched by source M49 code; single macroregion.
+32,120,Cameroon,true,002,Africa,Northern,1.676221,13.078516,CMR,Current UN M49 country/area matched by source M49 code; single macroregion.
+33,124,Canada,true,019,Americas,Northern,41.674854,83.116113,CAN,Current UN M49 country/area matched by source M49 code; single macroregion.
+35,132,Cabo Verde,true,002,Africa,Northern,14.818213,17.193652,CPV,Current UN M49 country/area matched by source M49 code; single macroregion.
+37,140,Central African Republic,true,002,Africa,Northern,2.270068,10.996240,CAF,Current UN M49 country/area matched by source M49 code; single macroregion.
+38,144,Sri Lanka,true,142,Asia,Northern,5.949365,9.812695,LKA,Current UN M49 country/area matched by source M49 code; single macroregion.
+39,148,Chad,true,002,Africa,Northern,7.475293,23.445215,TCD,Current UN M49 country/area matched by source M49 code; single macroregion.
+40,152,Chile,true,019,Americas,Southern,-55.891699,-17.506055,CHL,Current UN M49 country/area matched by source M49 code; single macroregion.
+41,156,"China, mainland",true,142,Asia,Northern,18.218262,53.555615,CHN,"Current UN M49 country/area matched by source M49 code; single macroregion. Uses FAOSTAT mainland entity 41; excludes overlapping combined China entity 351. Hong Kong, Macao and Taiwan remain distinct reporting areas."
+44,170,Colombia,true,019,Americas,Both,-4.235938,12.434375,COL,Current UN M49 country/area matched by source M49 code; single macroregion.
+45,174,Comoros,true,002,Africa,Southern,-12.368262,-11.368457,COM,Current UN M49 country/area matched by source M49 code; single macroregion.
+46,178,Congo,true,002,Africa,Both,-5.004297,3.687305,COG,Current UN M49 country/area matched by source M49 code; single macroregion.
+47,184,Cook Islands,true,009,Oceania,Southern,-21.249512,-21.186426,COK,Current UN M49 country/area matched by source M49 code; single macroregion.
+48,188,Costa Rica,true,019,Americas,Northern,8.070654,11.189453,CRI,Current UN M49 country/area matched by source M49 code; single macroregion.
+49,192,Cuba,true,019,Americas,Northern,19.855469,23.190430,CUB,Current UN M49 country/area matched by source M49 code; single macroregion.
+50,196,Cyprus,true,142,Asia,Northern,34.569580,35.182666,CYP,Current UN M49 country/area matched by source M49 code; single macroregion.
+51,200,Czechoslovakia,false,,,Unknown,,,,"Composite, historical, or unmatched reporting area; excluded from canonical current-area comparisons."
+52,031,Azerbaijan,true,142,Asia,Northern,38.398730,41.890967,AZE,Current UN M49 country/area matched by source M49 code; single macroregion.
+53,204,Benin,true,002,Africa,Northern,6.216797,12.383838,BEN,Current UN M49 country/area matched by source M49 code; single macroregion.
+54,208,Denmark,true,150,Europe,Northern,54.628857,57.736914,DNK,Current UN M49 country/area matched by source M49 code; single macroregion.
+55,212,Dominica,true,019,Americas,Northern,15.227295,15.633105,DMA,Current UN M49 country/area matched by source M49 code; single macroregion.
+56,214,Dominican Republic,true,019,Americas,Northern,17.635596,19.913965,DOM,Current UN M49 country/area matched by source M49 code; single macroregion.
+57,112,Belarus,true,150,Europe,Northern,51.265039,56.145801,BLR,Current UN M49 country/area matched by source M49 code; single macroregion.
+58,218,Ecuador,true,019,Americas,Both,-4.990625,1.455371,ECU,Current UN M49 country/area matched by source M49 code; single macroregion.
+59,818,Egypt,true,002,Africa,Northern,21.994873,31.654980,EGY,Current UN M49 country/area matched by source M49 code; single macroregion.
+60,222,El Salvador,true,019,Americas,Northern,13.164014,14.431104,SLV,Current UN M49 country/area matched by source M49 code; single macroregion.
+61,226,Equatorial Guinea,true,002,Africa,Northern,0.960107,3.758301,GNQ,Current UN M49 country/area matched by source M49 code; single macroregion.
+62,230,Ethiopia PDR,false,,,Unknown,,,,"Composite, historical, or unmatched reporting area; excluded from canonical current-area comparisons."
+63,233,Estonia,true,150,Europe,Northern,57.525488,59.639014,EST,Current UN M49 country/area matched by source M49 code; single macroregion.
+64,234,Faroe Islands,true,150,Europe,Northern,61.414307,62.355664,FRO,Current UN M49 country/area matched by source M49 code; single macroregion.
+66,242,Fiji,true,009,Oceania,Southern,-21.705859,-12.476953,FJI,Current UN M49 country/area matched by source M49 code; single macroregion.
+67,246,Finland,true,150,Europe,Northern,59.816016,70.064844,FIN,Current UN M49 country/area matched by source M49 code; single macroregion.
+68,250,France,true,150,Europe,Northern,41.384912,51.097119,FRA,Current UN M49 country/area matched by source M49 code; single macroregion. Natural Earth ISO_A3 FRA map unit is metropolitan France; overseas reporting areas remain separate.
+69,254,French Guiana,true,019,Americas,Northern,2.121045,5.782227,GUF,Current UN M49 country/area matched by source M49 code; single macroregion.
+70,258,French Polynesia,true,009,Oceania,Southern,-20.875879,-8.781543,PYF,Current UN M49 country/area matched by source M49 code; single macroregion.
+72,262,Djibouti,true,002,Africa,Northern,10.941016,12.708594,DJI,Current UN M49 country/area matched by source M49 code; single macroregion.
+73,268,Georgia,true,142,Asia,Northern,41.070215,43.569775,GEO,Current UN M49 country/area matched by source M49 code; single macroregion.
+74,266,Gabon,true,002,Africa,Both,-3.916309,2.302197,GAB,Current UN M49 country/area matched by source M49 code; single macroregion.
+75,270,Gambia,true,002,Africa,Northern,13.064160,13.812109,GMB,Current UN M49 country/area matched by source M49 code; single macroregion.
+79,276,Germany,true,150,Europe,Northern,47.278809,55.058740,DEU,Current UN M49 country/area matched by source M49 code; single macroregion.
+80,070,Bosnia and Herzegovina,true,150,Europe,Northern,42.559717,45.276562,BIH,Current UN M49 country/area matched by source M49 code; single macroregion.
+81,288,Ghana,true,002,Africa,Northern,4.762451,11.166895,GHA,Current UN M49 country/area matched by source M49 code; single macroregion.
+83,296,Kiribati,true,009,Oceania,Both,-11.456836,3.923535,KIR,Current UN M49 country/area matched by source M49 code; single macroregion.
+84,300,Greece,true,150,Europe,Northern,34.934473,41.743799,GRC,Current UN M49 country/area matched by source M49 code; single macroregion.
+86,308,Grenada,true,019,Americas,Northern,12.008447,12.237012,GRD,Current UN M49 country/area matched by source M49 code; single macroregion.
+87,312,Guadeloupe,true,019,Americas,Northern,15.886035,16.506641,GLP,Current UN M49 country/area matched by source M49 code; single macroregion.
+89,320,Guatemala,true,019,Americas,Northern,13.736523,17.816406,GTM,Current UN M49 country/area matched by source M49 code; single macroregion.
+90,324,Guinea,true,002,Africa,Northern,7.215918,12.673926,GIN,Current UN M49 country/area matched by source M49 code; single macroregion.
+91,328,Guyana,true,019,Americas,Northern,1.201221,8.549316,GUY,Current UN M49 country/area matched by source M49 code; single macroregion.
+93,332,Haiti,true,019,Americas,Northern,18.039160,20.093652,HTI,Current UN M49 country/area matched by source M49 code; single macroregion.
+95,340,Honduras,true,019,Americas,Northern,12.979248,16.513965,HND,Current UN M49 country/area matched by source M49 code; single macroregion.
+96,344,"China, Hong Kong SAR",true,142,Asia,Northern,22.195166,22.564990,HKG,Current UN M49 country/area matched by source M49 code; single macroregion.
+97,348,Hungary,true,150,Europe,Northern,45.753027,48.553467,HUN,Current UN M49 country/area matched by source M49 code; single macroregion.
+98,191,Croatia,true,150,Europe,Northern,42.432910,46.534619,HRV,Current UN M49 country/area matched by source M49 code; single macroregion.
+99,352,Iceland,true,150,Europe,Northern,63.406689,66.526074,ISL,Current UN M49 country/area matched by source M49 code; single macroregion.
+100,356,India,true,142,Asia,Northern,6.748682,35.495898,IND,Current UN M49 country/area matched by source M49 code; single macroregion.
+101,360,Indonesia,true,142,Asia,Both,-10.909668,5.907031,IDN,Current UN M49 country/area matched by source M49 code; single macroregion.
+102,364,Iran (Islamic Republic of),true,142,Asia,Northern,25.102100,39.768555,IRN,Current UN M49 country/area matched by source M49 code; single macroregion.
+103,368,Iraq,true,142,Asia,Northern,29.063672,37.371875,IRQ,Current UN M49 country/area matched by source M49 code; single macroregion.
+104,372,Ireland,true,150,Europe,Northern,51.473730,55.365820,IRL,Current UN M49 country/area matched by source M49 code; single macroregion.
+105,376,Israel,true,142,Asia,Northern,29.477344,33.415674,ISR,Current UN M49 country/area matched by source M49 code; single macroregion.
+106,380,Italy,true,150,Europe,Northern,36.687842,47.082129,ITA,Current UN M49 country/area matched by source M49 code; single macroregion.
+107,384,Côte d'Ivoire,true,002,Africa,Northern,4.351318,10.724072,CIV,Current UN M49 country/area matched by source M49 code; single macroregion.
+108,398,Kazakhstan,true,142,Asia,Northern,40.608643,55.389600,KAZ,Current UN M49 country/area matched by source M49 code; single macroregion.
+109,388,Jamaica,true,019,Americas,Northern,17.714941,18.522217,JAM,Current UN M49 country/area matched by source M49 code; single macroregion.
+110,392,Japan,true,142,Asia,Northern,24.266064,45.509521,JPN,Current UN M49 country/area matched by source M49 code; single macroregion.
+112,400,Jordan,true,142,Asia,Northern,29.190479,33.372217,JOR,Current UN M49 country/area matched by source M49 code; single macroregion.
+113,417,Kyrgyzstan,true,142,Asia,Northern,39.207520,43.240381,KGZ,Current UN M49 country/area matched by source M49 code; single macroregion.
+114,404,Kenya,true,002,Africa,Both,-4.692383,5.492285,KEN,Current UN M49 country/area matched by source M49 code; single macroregion.
+115,116,Cambodia,true,142,Asia,Northern,10.411230,14.705078,KHM,Current UN M49 country/area matched by source M49 code; single macroregion.
+116,408,Democratic People's Republic of Korea,true,142,Asia,Northern,37.719043,42.998145,PRK,Current UN M49 country/area matched by source M49 code; single macroregion.
+117,410,Republic of Korea,true,142,Asia,Northern,33.201514,38.623437,KOR,Current UN M49 country/area matched by source M49 code; single macroregion.
+118,414,Kuwait,true,142,Asia,Northern,28.533154,30.097314,KWT,Current UN M49 country/area matched by source M49 code; single macroregion.
+119,428,Latvia,true,150,Europe,Northern,55.667529,58.063428,LVA,Current UN M49 country/area matched by source M49 code; single macroregion.
+120,418,Lao People's Democratic Republic,true,142,Asia,Northern,13.921191,22.495264,LAO,Current UN M49 country/area matched by source M49 code; single macroregion.
+121,422,Lebanon,true,142,Asia,Northern,33.075684,34.678711,LBN,Current UN M49 country/area matched by source M49 code; single macroregion.
+122,426,Lesotho,true,002,Africa,Southern,-30.642285,-28.581738,LSO,Current UN M49 country/area matched by source M49 code; single macroregion.
+123,430,Liberia,true,002,Africa,Northern,4.351318,8.537695,LBR,Current UN M49 country/area matched by source M49 code; single macroregion.
+124,434,Libya,true,002,Africa,Northern,19.496631,33.181934,LBY,Current UN M49 country/area matched by source M49 code; single macroregion.
+126,440,Lithuania,true,150,Europe,Northern,53.892969,56.411182,LTU,Current UN M49 country/area matched by source M49 code; single macroregion.
+127,584,Marshall Islands,true,009,Oceania,Northern,5.799805,11.168652,MHL,Current UN M49 country/area matched by source M49 code; single macroregion.
+128,446,"China, Macao SAR",true,142,Asia,Northern,22.195557,22.245947,MAC,Current UN M49 country/area matched by source M49 code; single macroregion.
+129,450,Madagascar,true,002,Africa,Southern,-25.570508,-12.079590,MDG,Current UN M49 country/area matched by source M49 code; single macroregion.
+130,454,Malawi,true,002,Africa,Southern,-17.131055,-9.395020,MWI,Current UN M49 country/area matched by source M49 code; single macroregion.
+131,458,Malaysia,true,142,Asia,Northern,0.861963,7.351660,MYS,Current UN M49 country/area matched by source M49 code; single macroregion.
+132,462,Maldives,true,142,Asia,Northern,3.229395,4.247656,MDV,Current UN M49 country/area matched by source M49 code; single macroregion.
+133,466,Mali,true,002,Africa,Northern,10.143262,24.995605,MLI,Current UN M49 country/area matched by source M49 code; single macroregion.
+134,470,Malta,true,150,Europe,Northern,35.820215,36.075781,MLT,Current UN M49 country/area matched by source M49 code; single macroregion.
+135,474,Martinique,true,019,Americas,Northern,14.426270,14.875293,MTQ,Current UN M49 country/area matched by source M49 code; single macroregion.
+136,478,Mauritania,true,002,Africa,Northern,14.745361,27.285937,MRT,Current UN M49 country/area matched by source M49 code; single macroregion.
+137,480,Mauritius,true,002,Africa,Southern,-20.513184,-19.989941,MUS,Current UN M49 country/area matched by source M49 code; single macroregion.
+138,484,Mexico,true,019,Americas,Northern,14.545410,32.715332,MEX,Current UN M49 country/area matched by source M49 code; single macroregion.
+141,496,Mongolia,true,142,Asia,Northern,41.595508,52.117285,MNG,Current UN M49 country/area matched by source M49 code; single macroregion.
+143,504,Morocco,true,002,Africa,Northern,21.420703,35.929883,MAR,Current UN M49 country/area matched by source M49 code; single macroregion.
+144,508,Mozambique,true,002,Africa,Southern,-26.861621,-10.464355,MOZ,Current UN M49 country/area matched by source M49 code; single macroregion.
+145,583,Micronesia (Federated States of),true,009,Oceania,Northern,5.277246,9.593311,FSM,Current UN M49 country/area matched by source M49 code; single macroregion.
+146,498,Republic of Moldova,true,150,Europe,Northern,45.450439,48.477734,MDA,Current UN M49 country/area matched by source M49 code; single macroregion.
+147,516,Namibia,true,002,Africa,Southern,-28.938770,-16.967676,NAM,Current UN M49 country/area matched by source M49 code; single macroregion.
+148,520,Nauru,true,009,Oceania,Southern,-0.550781,-0.489355,NRU,Current UN M49 country/area matched by source M49 code; single macroregion.
+149,524,Nepal,true,142,Asia,Northern,26.360303,30.387500,NPL,Current UN M49 country/area matched by source M49 code; single macroregion.
+150,528,Netherlands (Kingdom of the),true,150,Europe,Northern,50.750439,53.625488,NLD,Current UN M49 country/area matched by source M49 code; single macroregion.
+153,540,New Caledonia,true,009,Oceania,Southern,-22.661133,-19.114648,NCL,Current UN M49 country/area matched by source M49 code; single macroregion.
+154,807,North Macedonia,true,150,Europe,Northern,40.849902,42.358154,MKD,Current UN M49 country/area matched by source M49 code; single macroregion.
+155,548,Vanuatu,true,009,Oceania,Southern,-20.241797,-13.709473,VUT,Current UN M49 country/area matched by source M49 code; single macroregion.
+156,554,New Zealand,true,009,Oceania,Southern,-52.570312,-34.429102,NZL,Current UN M49 country/area matched by source M49 code; single macroregion.
+157,558,Nicaragua,true,019,Americas,Northern,10.735352,15.008057,NIC,Current UN M49 country/area matched by source M49 code; single macroregion.
+158,562,Niger,true,002,Africa,Northern,11.696289,23.517871,NER,Current UN M49 country/area matched by source M49 code; single macroregion.
+159,566,Nigeria,true,002,Africa,Northern,4.277393,13.872852,NGA,Current UN M49 country/area matched by source M49 code; single macroregion.
+160,570,Niue,true,009,Oceania,Southern,-19.137891,-18.966016,NIU,Current UN M49 country/area matched by source M49 code; single macroregion.
+162,578,Norway,true,150,Europe,Northern,58.020947,71.177686,NOR,Current UN M49 country/area matched by source M49 code; single macroregion.
+165,586,Pakistan,true,142,Asia,Northern,23.753369,37.036670,PAK,Current UN M49 country/area matched by source M49 code; single macroregion.
+166,591,Panama,true,019,Americas,Northern,7.220068,9.597852,PAN,Current UN M49 country/area matched by source M49 code; single macroregion.
+167,203,Czechia,true,150,Europe,Northern,48.576221,51.037793,CZE,Current UN M49 country/area matched by source M49 code; single macroregion.
+168,598,Papua New Guinea,true,009,Oceania,Southern,-11.630566,-1.353223,PNG,Current UN M49 country/area matched by source M49 code; single macroregion.
+169,600,Paraguay,true,019,Americas,Southern,-27.553809,-19.286230,PRY,Current UN M49 country/area matched by source M49 code; single macroregion.
+170,604,Peru,true,019,Americas,Southern,-18.345605,-0.041748,PER,Current UN M49 country/area matched by source M49 code; single macroregion.
+171,608,Philippines,true,142,Asia,Northern,5.060205,20.841260,PHL,Current UN M49 country/area matched by source M49 code; single macroregion.
+173,616,Poland,true,150,Europe,Northern,49.020752,54.838184,POL,Current UN M49 country/area matched by source M49 code; single macroregion.
+174,620,Portugal,true,150,Europe,Northern,32.648291,42.137402,PRT,Current UN M49 country/area matched by source M49 code; single macroregion.
+175,624,Guinea-Bissau,true,002,Africa,Northern,10.940137,12.679932,GNB,Current UN M49 country/area matched by source M49 code; single macroregion.
+176,626,Timor-Leste,true,142,Asia,Southern,-9.511914,-8.139941,TLS,Current UN M49 country/area matched by source M49 code; single macroregion.
+177,630,Puerto Rico,true,019,Americas,Northern,17.947266,18.522168,PRI,Current UN M49 country/area matched by source M49 code; single macroregion.
+178,232,Eritrea,true,002,Africa,Northern,12.376562,18.005078,ERI,Current UN M49 country/area matched by source M49 code; single macroregion.
+179,634,Qatar,true,142,Asia,Northern,24.564648,26.153271,QAT,Current UN M49 country/area matched by source M49 code; single macroregion.
+181,716,Zimbabwe,true,002,Africa,Southern,-22.402051,-15.643066,ZWE,Current UN M49 country/area matched by source M49 code; single macroregion.
+182,638,Réunion,true,002,Africa,Southern,-21.369043,-20.865137,REU,Current UN M49 country/area matched by source M49 code; single macroregion.
+183,642,Romania,true,150,Europe,Northern,43.670801,48.263477,ROU,Current UN M49 country/area matched by source M49 code; single macroregion.
+184,646,Rwanda,true,002,Africa,Southern,-2.808594,-1.063086,RWA,Current UN M49 country/area matched by source M49 code; single macroregion.
+185,643,Russian Federation,true,150,Europe,Northern,41.199268,81.854199,RUS,Current UN M49 country/area matched by source M49 code; single macroregion.
+186,891,Serbia and Montenegro,false,,,Unknown,,,,"Composite, historical, or unmatched reporting area; excluded from canonical current-area comparisons."
+188,659,Saint Kitts and Nevis,true,019,Americas,Northern,17.100586,17.402588,KNA,Current UN M49 country/area matched by source M49 code; single macroregion.
+189,662,Saint Lucia,true,019,Americas,Northern,13.717578,14.093359,LCA,Current UN M49 country/area matched by source M49 code; single macroregion.
+191,670,Saint Vincent and the Grenadines,true,019,Americas,Northern,12.694727,13.358740,VCT,Current UN M49 country/area matched by source M49 code; single macroregion.
+193,678,Sao Tome and Principe,true,002,Africa,Northern,0.047363,1.699121,STP,Current UN M49 country/area matched by source M49 code; single macroregion.
+194,682,Saudi Arabia,true,142,Asia,Northern,16.371777,32.124512,SAU,Current UN M49 country/area matched by source M49 code; single macroregion.
+195,686,Senegal,true,002,Africa,Northern,12.328027,16.678906,SEN,Current UN M49 country/area matched by source M49 code; single macroregion.
+196,690,Seychelles,true,002,Africa,Southern,-4.785547,-4.558789,SYC,Current UN M49 country/area matched by source M49 code; single macroregion.
+197,694,Sierra Leone,true,002,Africa,Northern,6.906543,9.996533,SLE,Current UN M49 country/area matched by source M49 code; single macroregion.
+198,705,Slovenia,true,150,Europe,Northern,45.428369,46.863281,SVN,Current UN M49 country/area matched by source M49 code; single macroregion.
+199,703,Slovakia,true,150,Europe,Northern,47.763428,49.597705,SVK,Current UN M49 country/area matched by source M49 code; single macroregion.
+200,702,Singapore,true,142,Asia,Northern,1.265381,1.447070,SGP,Current UN M49 country/area matched by source M49 code; single macroregion.
+201,706,Somalia,true,002,Africa,Both,-1.695312,11.983691,SOM,Current UN M49 country/area matched by source M49 code; single macroregion.
+202,710,South Africa,true,002,Africa,Southern,-46.962891,-22.146289,ZAF,Current UN M49 country/area matched by source M49 code; single macroregion.
+203,724,Spain,true,150,Europe,Northern,27.646387,43.764551,ESP,Current UN M49 country/area matched by source M49 code; single macroregion.
+206,736,Sudan (former),false,,,Unknown,,,,"Composite, historical, or unmatched reporting area; excluded from canonical current-area comparisons."
+207,740,Suriname,true,019,Americas,Northern,1.842236,5.993457,SUR,Current UN M49 country/area matched by source M49 code; single macroregion.
+208,762,Tajikistan,true,142,Asia,Northern,36.684033,41.035107,TJK,Current UN M49 country/area matched by source M49 code; single macroregion.
+209,748,Eswatini,true,002,Africa,Southern,-27.309961,-25.742969,SWZ,Current UN M49 country/area matched by source M49 code; single macroregion.
+210,752,Sweden,true,150,Europe,Northern,55.346387,69.036865,SWE,Current UN M49 country/area matched by source M49 code; single macroregion.
+211,756,Switzerland,true,150,Europe,Northern,45.830029,47.775635,CHE,Current UN M49 country/area matched by source M49 code; single macroregion.
+212,760,Syrian Arab Republic,true,142,Asia,Northern,32.317285,37.297266,SYR,Current UN M49 country/area matched by source M49 code; single macroregion.
+213,795,Turkmenistan,true,142,Asia,Northern,35.170801,42.778467,TKM,Current UN M49 country/area matched by source M49 code; single macroregion.
+214,158,"China, Taiwan Province of",true,142,Asia,Northern,21.925000,25.276904,TWN,Explicit FAOSTAT separate reporting-area exception 214/158; not a separate current UN M49 row. Asia from Natural Earth REGION_UN. Statistical use only.
+215,834,United Republic of Tanzania,true,002,Africa,Southern,-11.716211,-0.994922,TZA,Current UN M49 country/area matched by source M49 code; single macroregion.
+216,764,Thailand,true,142,Asia,Northern,5.636768,20.424414,THA,Current UN M49 country/area matched by source M49 code; single macroregion.
+217,768,Togo,true,002,Africa,Northern,6.089404,11.115625,TGO,Current UN M49 country/area matched by source M49 code; single macroregion.
+219,776,Tonga,true,009,Oceania,Southern,-21.450586,-18.565332,TON,Current UN M49 country/area matched by source M49 code; single macroregion.
+220,780,Trinidad and Tobago,true,019,Americas,Northern,10.064648,11.325391,TTO,Current UN M49 country/area matched by source M49 code; single macroregion.
+221,512,Oman,true,142,Asia,Northern,16.648389,26.356348,OMN,Current UN M49 country/area matched by source M49 code; single macroregion.
+222,788,Tunisia,true,002,Africa,Northern,30.229395,37.340381,TUN,Current UN M49 country/area matched by source M49 code; single macroregion.
+223,792,Türkiye,true,142,Asia,Northern,35.831445,42.093262,TUR,Current UN M49 country/area matched by source M49 code; single macroregion.
+225,784,United Arab Emirates,true,142,Asia,Northern,22.621484,26.068164,ARE,Current UN M49 country/area matched by source M49 code; single macroregion.
+226,800,Uganda,true,002,Africa,Both,-1.469922,4.220215,UGA,Current UN M49 country/area matched by source M49 code; single macroregion.
+227,798,Tuvalu,true,009,Oceania,Southern,-8.534961,-8.466309,TUV,Current UN M49 country/area matched by source M49 code; single macroregion.
+228,810,USSR,false,,,Unknown,,,,"Composite, historical, or unmatched reporting area; excluded from canonical current-area comparisons."
+229,826,United Kingdom of Great Britain and Northern Ireland,true,150,Europe,Northern,50.021387,60.831885,GBR,Current UN M49 country/area matched by source M49 code; single macroregion.
+230,804,Ukraine,true,150,Europe,Northern,45.234131,52.353564,UKR,Current UN M49 country/area matched by source M49 code; single macroregion.
+231,840,United States of America,true,019,Americas,Northern,18.963916,71.407666,USA,Current UN M49 country/area matched by source M49 code; single macroregion.
+233,854,Burkina Faso,true,002,Africa,Northern,9.424707,15.077881,BFA,Current UN M49 country/area matched by source M49 code; single macroregion.
+234,858,Uruguay,true,019,Americas,Southern,-34.932813,-30.101074,URY,Current UN M49 country/area matched by source M49 code; single macroregion.
+235,860,Uzbekistan,true,142,Asia,Northern,37.172217,45.555371,UZB,Current UN M49 country/area matched by source M49 code; single macroregion.
+236,862,Venezuela (Bolivarian Republic of),true,019,Americas,Northern,0.687988,12.177881,VEN,Current UN M49 country/area matched by source M49 code; single macroregion.
+237,704,Viet Nam,true,142,Asia,Northern,8.583252,23.345215,VNM,Current UN M49 country/area matched by source M49 code; single macroregion.
+238,231,Ethiopia,true,002,Africa,Northern,3.456104,14.852295,ETH,Current UN M49 country/area matched by source M49 code; single macroregion.
+244,882,Samoa,true,009,Oceania,Southern,-14.047266,-13.465234,WSM,Current UN M49 country/area matched by source M49 code; single macroregion.
+248,890,Yugoslav SFR,false,,,Unknown,,,,"Composite, historical, or unmatched reporting area; excluded from canonical current-area comparisons."
+249,887,Yemen,true,142,Asia,Northern,12.318994,18.996143,YEM,Current UN M49 country/area matched by source M49 code; single macroregion.
+250,180,Democratic Republic of the Congo,true,002,Africa,Both,-13.453809,5.312109,COD,Current UN M49 country/area matched by source M49 code; single macroregion.
+251,894,Zambia,true,002,Africa,Southern,-18.041504,-8.193652,ZMB,Current UN M49 country/area matched by source M49 code; single macroregion.
+255,056,Belgium,true,150,Europe,Northern,49.510889,51.491113,BEL,Current UN M49 country/area matched by source M49 code; single macroregion.
+256,442,Luxembourg,true,150,Europe,Northern,49.445459,50.167187,LUX,Current UN M49 country/area matched by source M49 code; single macroregion.
+272,688,Serbia,true,150,Europe,Northern,42.242139,46.169189,SRB,Current UN M49 country/area matched by source M49 code; single macroregion.
+273,499,Montenegro,true,150,Europe,Northern,41.869092,43.542334,MNE,Current UN M49 country/area matched by source M49 code; single macroregion.
+276,729,Sudan,true,002,Africa,Northern,8.665625,22.202441,SDN,Current UN M49 country/area matched by source M49 code; single macroregion.
+277,728,South Sudan,true,002,Africa,Northern,3.490723,12.223096,SSD,Current UN M49 country/area matched by source M49 code; single macroregion.
+299,275,Palestine,true,142,Asia,Northern,31.208301,32.534424,PSE,Current UN M49 country/area matched by source M49 code; single macroregion.
+351,159,China,false,,,Unknown,,,,"Composite, historical, or unmatched reporting area; excluded from canonical current-area comparisons."
+5000,001,World,false,,,Unknown,,,,Geographic/economic aggregate; excluded to prevent double counting.
+5100,002,Africa,false,,,Unknown,,,,Geographic/economic aggregate; excluded to prevent double counting.
+5101,014,Eastern Africa,false,,,Unknown,,,,Geographic/economic aggregate; excluded to prevent double counting.
+5102,017,Middle Africa,false,,,Unknown,,,,Geographic/economic aggregate; excluded to prevent double counting.
+5103,015,Northern Africa,false,,,Unknown,,,,Geographic/economic aggregate; excluded to prevent double counting.
+5104,018,Southern Africa,false,,,Unknown,,,,Geographic/economic aggregate; excluded to prevent double counting.
+5105,011,Western Africa,false,,,Unknown,,,,Geographic/economic aggregate; excluded to prevent double counting.
+5200,019,Americas,false,,,Unknown,,,,Geographic/economic aggregate; excluded to prevent double counting.
+5203,021,Northern America,false,,,Unknown,,,,Geographic/economic aggregate; excluded to prevent double counting.
+5204,013,Central America,false,,,Unknown,,,,Geographic/economic aggregate; excluded to prevent double counting.
+5206,029,Caribbean,false,,,Unknown,,,,Geographic/economic aggregate; excluded to prevent double counting.
+5207,005,South America,false,,,Unknown,,,,Geographic/economic aggregate; excluded to prevent double counting.
+5300,142,Asia,false,,,Unknown,,,,Geographic/economic aggregate; excluded to prevent double counting.
+5301,143,Central Asia,false,,,Unknown,,,,Geographic/economic aggregate; excluded to prevent double counting.
+5302,030,Eastern Asia,false,,,Unknown,,,,Geographic/economic aggregate; excluded to prevent double counting.
+5303,034,Southern Asia,false,,,Unknown,,,,Geographic/economic aggregate; excluded to prevent double counting.
+5304,035,South-eastern Asia,false,,,Unknown,,,,Geographic/economic aggregate; excluded to prevent double counting.
+5305,145,Western Asia,false,,,Unknown,,,,Geographic/economic aggregate; excluded to prevent double counting.
+5400,150,Europe,false,,,Unknown,,,,Geographic/economic aggregate; excluded to prevent double counting.
+5401,151,Eastern Europe,false,,,Unknown,,,,Geographic/economic aggregate; excluded to prevent double counting.
+5402,154,Northern Europe,false,,,Unknown,,,,Geographic/economic aggregate; excluded to prevent double counting.
+5403,039,Southern Europe,false,,,Unknown,,,,Geographic/economic aggregate; excluded to prevent double counting.
+5404,155,Western Europe,false,,,Unknown,,,,Geographic/economic aggregate; excluded to prevent double counting.
+5500,009,Oceania,false,,,Unknown,,,,Geographic/economic aggregate; excluded to prevent double counting.
+5501,053,Australia and New Zealand,false,,,Unknown,,,,Geographic/economic aggregate; excluded to prevent double counting.
+5502,054,Melanesia,false,,,Unknown,,,,Geographic/economic aggregate; excluded to prevent double counting.
+5503,057,Micronesia,false,,,Unknown,,,,Geographic/economic aggregate; excluded to prevent double counting.
+5504,061,Polynesia,false,,,Unknown,,,,Geographic/economic aggregate; excluded to prevent double counting.
+5707,097,European Union (27),false,,,Unknown,,,,Geographic/economic aggregate; excluded to prevent double counting.
+5801,199,Least Developed Countries (LDCs),false,,,Unknown,,,,Geographic/economic aggregate; excluded to prevent double counting.
+5802,432,Land Locked Developing Countries (LLDCs),false,,,Unknown,,,,Geographic/economic aggregate; excluded to prevent double counting.
+5803,722,Small Island Developing States (SIDS),false,,,Unknown,,,,Geographic/economic aggregate; excluded to prevent double counting.
+5815,901,Low Income Food Deficit Countries (LIFDCs),false,,,Unknown,,,,Geographic/economic aggregate; excluded to prevent double counting.
+5817,902,Net Food Importing Developing Countries (NFIDCs),false,,,Unknown,,,,Geographic/economic aggregate; excluded to prevent double counting.

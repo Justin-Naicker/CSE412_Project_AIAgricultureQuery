@@ -1,0 +1,55 @@
+{
+  "title": "Reviewed FAOSTAT QCL reporting-area geography registry",
+  "accessed_date_phoenix": "2026-11-29",
+  "registry_sha256": "41301c16d2c01b552bdc3676792af79b793e48844afae041cc433f91d8b72678",
+  "registry_rows": 244,
+  "canonical_reporting_areas": 202,
+  "canonical_hemispheres": {"Northern": 152, "Southern": 39, "Both": 11},
+  "inputs": [
+    {
+      "filename": "qcl-areas.csv",
+      "sha256": "e97b7d38e87d41f2deb16270512e339d17558ab965c52d3cba434097a6ca1bbb",
+      "source": "SELECT DISTINCT area_code,area_code_m49,area FROM public.faostat_s ORDER BY area_code",
+      "dump_url": "https://github.com/Justin-Naicker/CSE412_Project_AIAgricultureQuery/blob/8a611114dc6b98d0ebdaf967ad9c9a751e4d4055/database/agriculture_db.dump",
+      "dump_sha256": "ad81021136e33f3184e063d5945d52a62aceeb44be5ba261d1c69b324e9fdd48",
+      "rows": 244,
+      "publisher": "FAO FAOSTAT, team QCL database snapshot",
+      "license": "CC BY 4.0 complemented by FAO Statistical Database Terms of Use",
+      "terms_url": "https://www.fao.org/contact-us/terms/db-terms-of-use/en"
+    },
+    {
+      "filename": "un-m49.html",
+      "sha256": "b9048114f6e7f2abda83bf03d4263c9d7cd1bd7230e3d0461025ee7839a7a1fb",
+      "url": "https://unstats.un.org/unsd/methodology/m49/overview/",
+      "publisher": "United Nations Statistics Division",
+      "selection": "English table downloadTableEN; current country/area rows, M49 code, ISO-alpha3 code and single macroregion.",
+      "rows": 248,
+      "use": "Country/area numerical codes and geographic classifications for statistical use; no political or territorial claim."
+    },
+    {
+      "filename": "natural-earth-map-units.geojson",
+      "sha256": "b8d421aca6e9e08e8cdf09cc26af111cc3e0deba4fe915611d58ade71e8a4db0",
+      "url": "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/117488dc884bad03366ff727eca013e434615127/geojson/ne_50m_admin_0_map_units.geojson",
+      "publisher": "Natural Earth",
+      "version": "5.1.0",
+      "scale": "1:50 million",
+      "features": 265,
+      "license": "Public domain",
+      "terms_url": "https://www.naturalearthdata.com/about/terms-of-use/",
+      "boundary_policy_url": "https://www.naturalearthdata.com/about/disputed-boundaries-policy/",
+      "selection": "Map units by ISO_A3 from UN registry; fallback to ISO_A3_EH for country subdivisions with no individual ISO_A3 (e.g. UK constituent countries and Palestine parts), then UN_A3 numerical match. Each matched polygon's complete latitude extent is retained."
+    }
+  ],
+  "canonical_rule": "Source FAO area code below5000 and current UN M49 country/area match. Explicit separate FAOSTAT reporting-area exception214/M49158 is retained. Other composites, historical entities and all geographic/economic aggregates are excluded.",
+  "china_rule": "FAOSTAT China mainland41/M49156 is canonical; overlapping combined China351/M49159 is excluded. Hong Kong96/344, Macao128/446 and Taiwan214/158 remain separate FAO reporting areas. Statistical reporting convention only, not a sovereignty claim.",
+  "region_rule": "One UN M49 macroregion: Africa002,Americas019,Asia142,Europe150,Oceania009. Taiwan exception uses Natural Earth REGION_UN Asia. Missing classifications remain blank/Unknown.",
+  "hemisphere_rule": "Based on simplified Natural Earth map-unit latitude bounds: min_lat<0<max_lat => Both; min_lat>=0 => Northern; otherwise Southern. Missing matching geometry => Unknown. Both and Unknown are separate result groups; never split or duplicate a country's national total.",
+  "limitations": [
+    "Canonical means nonoverlapping current statistical reporting areas from the reviewed snapshot, not sovereign states only and not all historic countries.",
+    "Natural Earth map units use simplified de facto boundaries, not precise authoritative agricultural reporting boundaries. Small islands may be omitted, and disputed boundaries may differ from FAO reporting extents.",
+    "France matches metropolitan ISO_A3 FRA map geometry, keeping French Guiana and other overseas FAO reporting areas separate.",
+    "Latitude bounds classify the whole reporting-area polygon, not where a crop is grown. National crop production cannot be assigned to the portion north or south of the Equator without subnational observations.",
+    "Current geography labels applied to historical observations are present-day reporting-area groupings, not a historical-boundary reconstruction.",
+    "Unknown or excluded areas are not silently imputed. A query summing only Northern and Southern groups omits Both and Unknown and must disclose that omission."
+  ]
+}

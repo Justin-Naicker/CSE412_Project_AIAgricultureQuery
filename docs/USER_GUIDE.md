@@ -9,10 +9,17 @@ LLM to select database tools and query the team's PostgreSQL database, then show
 an answer, the original result table, units, and the SQL evidence. Suitable
 multi-year results also produce a line chart.
 
-The default collection covers **Argentina, Brazil, Canada, China, India, and
+The original collection covers **Argentina, Brazil, Canada, China, India, and
 Kenya**. The FAOSTAT snapshot spans **1961-2024**, but not every product has a
 record for every country and year. Rankings are within these six countries.
 The app does not provide forecasts, satellite imagery, or database editing.
+An optional **Satellite land cover** collection adds WorldCover 2021 herbaceous-crop
+areas for eight FAO reporting areas. It is a separate source and metric, not a
+measurement of maize or other individual crops. See [satellite setup](SATELLITE.md).
+The full setup opens **Global reporting areas**, covering 202 current reporting
+countries and areas with actual normalized QCL facts, global rankings, crop-area
+shares and region/hemisphere grouping. It excludes geographic totals and
+overlapping China aggregates; use **China, mainland** in that collection.
 
 ## 2. Start the application
 
@@ -38,10 +45,18 @@ the interface.
 
 ### First-time setup for a teammate
 
+For the complete application, follow [full database setup](DATABASE_UPGRADE.md)
+after installing dependencies and the engine. It includes normalization,
+satellite import, reader grants and collection configuration. The steps below
+also document the original six-country setup for existing review machines.
+
 Use the application source supplied for review, including `src/`, `frontend/`,
 `scripts/`, and `uv.lock`. An older database-only revision is insufficient.
 The verified host is macOS arm64. Have Python 3.11+, uv, Node.js/npm,
 PostgreSQL 18 binaries, and an available compatible model endpoint.
+For native Windows commands and the required real-machine checks, follow
+[Windows setup](WINDOWS.md). Windows-specific code has automated coverage;
+a complete Windows deployment has not yet been verified.
 
 1. Install dependencies and the separate official Codex CLI:
 
@@ -90,12 +105,22 @@ PostgreSQL 18 binaries, and an available compatible model endpoint.
 
 4. Run `uv run codex-db --ui` and open its printed URL.
 
+To enable the optional satellite collection, first follow its
+[snapshot import instructions](SATELLITE.md), then add this line to `.env` and
+restart the interface:
+
+```dotenv
+CODEX_DB_COLLECTIONS=country_agricultural,satellite_agricultural
+```
+
 ## 3. Ask a question
 
 ![Home screen with example buttons and the question input](images/app-home.jpg)
 
 1. Check **Data collection** in the sidebar. On a narrow window, use the top-left
    sidebar arrow to expand it.
+   When multiple installed collections are configured, select a data source there.
+   Switching sources clears conversation history to avoid mixing their meanings.
 2. Click **Look up**, **Compare**, **Explore a trend**, or **Rank countries** to run
    an example immediately. Alternatively, enter a question in the bottom input
    and press Enter or the send arrow.
@@ -114,6 +139,10 @@ These are useful requests:
 | Trend | Show maize yield in Kenya from 2018 to 2022, with a value for each year. |
 | Missing data | What was Canada's wheat production in 2099? Show recorded observations only, not a forecast. |
 | Clarification | Compare India and Brazil. |
+| Global ranking (select Global reporting areas) | Show the top 10 reporting areas by wheat production in 2021, largest first. Include country, year, value, and unit. |
+| Crop share (Global reporting areas) | Which individual crop had the largest share of Nigeria's recorded harvested crop area in 2021? Return only the largest record with product, area_ha, recorded_total_ha, and share_percent. Exclude aggregate products and do not round the numeric table. |
+| Hemisphere groups (Global reporting areas) | Compare total maize production in 2021 by hemisphere. Keep Both and Unknown separate; include hemisphere, year, value, and unit. |
+| Satellite land cover (select that collection first) | What was the satellite-derived Herbaceous crops area in Kenya in 2021 from WorldCover? Include the unit. |
 
 The last example intentionally omits the product, measurement, and year. Answer
 the clarification with a complete request such as "Compare wheat production in
@@ -126,6 +155,18 @@ India and Brazil in 2020." This avoids guessing what you intended.
 This screenshot shows a real query, not a mockup. Kenya's maize yield in 2020 is
 **1.7741 t/ha**. A separate verified example, Brazil's corn production in 2020,
 returns **103,990,935 t**. These values refer to the supplied database snapshot.
+
+![Actual global wheat ranking with aggregates excluded](images/app-global.jpg)
+
+The normalized collection ranks current reporting areas. For wheat production
+in 2021, China, mainland is first at **136,946,000 t**; the composite China total
+and geographic aggregates are excluded.
+
+![Actual WorldCover land-cover query and published-estimate notice](images/app-satellite.jpg)
+
+The satellite example returns **2,641,030 ha** for Kenya's WorldCover 2021
+herbaceous-crop land cover. The sidebar identifies this as a published estimate
+and distinguishes the metric from harvested area, production and yield.
 
 - **Table:** contains the database rows selected by the query. Use its toolbar
   to search, view full screen, or download CSV.
@@ -158,6 +199,16 @@ The app is read-only. Do not expect INSERT, UPDATE, DELETE, data import, or
 satellite retrieval from the chat. Units can differ across livestock measurements;
 do not combine incompatible units. The broader `agricultural_data` configuration
 includes geographic aggregates, so it is not a global country leaderboard.
+The satellite collection covers one year and one broad land-cover class. It is
+not a global ranking or a source of named-crop yields. Its land-cover area cannot
+be treated as FAOSTAT QCL harvested area; repeated harvests and class definitions
+differ. No chart appears for a single-year result.
+For normalized QCL, current reporting areas and simplified map-unit boundaries
+define geographic groups. **Both** means the reporting area crosses the Equator;
+its entire national observation is counted once in that group. This is a
+comparison of groups of areas, not a measurement of production physically grown
+in each half of the Earth. Crop shares use recorded harvested areas, not national
+land area; missing source observations are excluded and never replaced with zero.
 
 ## 6. Final-phase grading and submission mapping
 
@@ -167,11 +218,11 @@ earned points. The course does not state separate subpoints for the features bel
 
 | Official requirement | Points available | How this application addresses it | Current status or remaining work |
 | --- | ---: | --- | --- |
-| Final interface and functionality match the Phase 1 requirements and Phase 2 schema | **6** | Natural-language lookup, country comparison, ranking, and trends query the restored Phase 2 PostgreSQL database through four tools. Original rows, units, and SQL are displayed. | Core query functionality implemented. Alignment is partial: the app uses real FAOSTAT views and the `country` join rather than the old synthetic `observation`/`satellite_result` data. Six-country scope, no satellite retrieval or forecast; do not claim complete proposal coverage. |
+| Final interface and functionality match the Phase 1 requirements and Phase 2 schema | **6** | Four tools query actual normalized country/item/element/observation relations. The full setup covers 202 current reporting areas, rankings, crop shares, trends, comparisons and geographic grouping. A separate real satellite-derived collection has its own source and metric. | The normalized schema follows the Phase 2 logical relations while preserving the old synthetic tables. Geographic grouping is by whole reporting area; satellite coverage is eight areas, one broad class and one year. Forecasting and new image classification are not implemented. Source/reference checks and actual model validation are documented separately. |
 | Intuitive and neat interface, judged by instructor and TA | **2** | Chat input, four example buttons, disabled controls/progress during execution, result tables, suitable charts, and expandable evidence. Real interface screenshots appear above. | Implemented; the instructor/TA determine the score. |
-| Overall application quality | **2** | Original-row verification, explicit no-data/clarification/error paths, read-only access, query limits, reproducible setup, and 151 passing checks in the recorded local verification. | Implemented and tested on macOS arm64 with the specified local model. Other machines/providers still require validation. |
+| Overall application quality, based on classmates' ranking | **2** | Original-row verification, explicit no-data/clarification/error paths, read-only access, query limits, reproducible setup, and recorded local verification. | The score depends on classmates' ranking. Actual runtime validation is on macOS arm64 with the specified local model; full Windows acceptance remains pending. |
 | Five-minute screen-capture demonstration, uploaded to YouTube, with its link in the report | No separate allocation stated | The feature examples above provide a demonstration path. | Video recording/upload and report link remain to be completed. |
-| Final code and database dump; GitHub repository link preferred | No separate allocation stated | Application source and `database/agriculture_db.dump` are together in the team repository; application changes are on `feat/isolated-database-agent` for review. | Review and merge the application branch, then provide the final repository/revision link in the submission. |
+| Final code and database dump; GitHub repository link preferred | No separate allocation stated | The original app is merged into team main. The next-stage branch includes optional snapshot/import files alongside the original database dump. | Review and merge the next-stage changes, then submit the final repository/revision and matching setup instructions. |
 | User manual with screenshots | No separate allocation stated | This guide covers startup, operation, features, outcomes, and actual screenshots. | Included with the application source; include or link this guide with its image files in the submission. |
 | Section describing individual contributions | No separate allocation stated | Document each teammate's actual contribution in the final report. | Still required; otherwise the course assumes equal contributions. |
 | Assigned Canvas peer reviews | No separate allocation stated | Each assigned review needs a 0-10 rating, at least one strength, one weakness, and one suggestion. | Complete in Canvas after assignment; the supplied instructions say due within a week. Check the actual course dates. |

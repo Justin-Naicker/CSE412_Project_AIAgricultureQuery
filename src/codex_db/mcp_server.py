@@ -73,7 +73,7 @@ def main() -> None:
 
     @server.tool(annotations=readonly)
     def verify_result(result_id: str, expectations: dict | None = None) -> dict:
-        """Check original stored rows. Keys: unit, expected_years, nonempty; use {} for empty results."""
+        """Check the latest SQL result only. Keys: unit, expected_years, nonempty. Include year/unit in SELECT before expecting them. Use {} for empty results; preserve the requested filters."""
         return invoke(
             "verify_result", {"result_id": result_id, "expectations": expectations}
         )

@@ -2,6 +2,7 @@
 
 import os
 import subprocess
+import sys
 import tomllib
 
 import pytest
@@ -9,7 +10,22 @@ import pytest
 from codex_db import runtime
 
 
+def executable_name():
+    return "codex.exe" if runtime.is_windows() else "codex"
+
+
+def create_symlink_or_skip(link, target, **kwargs):
+    try:
+        link.symlink_to(target, **kwargs)
+    except OSError:
+        if sys.platform == "win32":
+            pytest.skip("This Windows account cannot create symlinks")
+        raise
+
+
 def test_clean_environment_drops_private_routes_and_credentials(monkeypatch, tmp_path):
+    # The companion Windows test checks its native environment and system PATH.
+    monkeypatch.setattr(runtime, "is_windows", lambda: False)
     inherited = {
         "HOME": "/Users/example",
         "USER": "example",
@@ -110,7 +126,8 @@ def test_default_binary_discovery_uses_only_project_engine(monkeypatch, tmp_path
         runtime.find_binary(tmp_path)
     binary = (
         tmp_path
-        / "engine/node_modules/@openai/codex-darwin-arm64/vendor/aarch64-apple-darwin/bin/codex"
+        / "engine/node_modules/@openai/codex-test-platform/vendor/test-platform/bin"
+        / executable_name()
     )
     binary.parent.mkdir(parents=True)
     binary.write_text("test binary placeholder")
@@ -122,7 +139,8 @@ def test_ambiguous_binary_install_is_rejected(monkeypatch, tmp_path):
     for architecture in ("darwin-arm64", "darwin-x64"):
         binary = (
             tmp_path
-            / f"engine/node_modules/@openai/codex-{architecture}/vendor/{architecture}/bin/codex"
+            / f"engine/node_modules/@openai/codex-{architecture}/vendor/{architecture}/bin"
+            / executable_name()
         )
         binary.parent.mkdir(parents=True)
         binary.write_text("test binary placeholder")
@@ -157,10 +175,11 @@ def test_project_engine_symlink_cannot_select_an_external_personal_binary(
     runtime_root = tmp_path / "project/.runtime"
     link = (
         runtime_root
-        / "engine/node_modules/@openai/codex-darwin-arm64/vendor/aarch64-apple-darwin/bin/codex"
+        / "engine/node_modules/@openai/codex-test-platform/vendor/test-platform/bin"
+        / executable_name()
     )
     link.parent.mkdir(parents=True)
-    link.symlink_to(external)
+    create_symlink_or_skip(link, external)
     with pytest.raises(ValueError):
         runtime.find_binary(runtime_root)
 
@@ -173,13 +192,16 @@ def test_entire_engine_directory_symlink_cannot_bypass_project_boundary(
     external_engine = tmp_path / "personal-mix-engine"
     external_binary = (
         external_engine
-        / "node_modules/@openai/codex-darwin-arm64/vendor/aarch64-apple-darwin/bin/codex"
+        / "node_modules/@openai/codex-test-platform/vendor/test-platform/bin"
+        / executable_name()
     )
     external_binary.parent.mkdir(parents=True)
     external_binary.write_text("private binary placeholder")
     runtime_root = tmp_path / "project/.runtime"
     runtime_root.mkdir(parents=True)
-    (runtime_root / "engine").symlink_to(external_engine, target_is_directory=True)
+    create_symlink_or_skip(
+        runtime_root / "engine", external_engine, target_is_directory=True
+    )
     if use_override:
         monkeypatch.setenv("CODEX_DB_BINARY", str(external_binary))
     with pytest.raises(ValueError):
@@ -219,3 +241,33 @@ def test_wrong_binary_version_is_rejected(monkeypatch, tmp_path, version):
     )
     with pytest.raises(ValueError):
         runtime.verify_version(tmp_path / "codex", tmp_path / "state")
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="POSIX process-group regression")
+def test_real_request_timeout_reaps_its_child_and_grandchild(tmp_path):
+    script = """
+import signal, subprocess, sys, time
+child = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(60)'])
+def stop(signum, frame):
+    child.wait(timeout=3)
+    sys.exit(0)
+signal.signal(signal.SIGTERM, stop)
+print(child.pid, flush=True)
+time.sleep(60)
+"""
+    process = subprocess.Popen(
+        [sys.executable, "-u", "-c", script],
+        stdout=subprocess.PIPE,
+        text=True,
+        **runtime.process_launch_options(),
+    )
+    try:
+        child_pid = int(process.stdout.readline().strip())
+        runtime.cleanup_timed_out_process(process, tmp_path)
+        assert process.returncode == 0
+        with pytest.raises(ProcessLookupError):
+            os.kill(child_pid, 0)
+    finally:
+        if process.poll() is None:
+            runtime.terminate_process_tree(process, tmp_path, force=True)
+            process.communicate(timeout=5)

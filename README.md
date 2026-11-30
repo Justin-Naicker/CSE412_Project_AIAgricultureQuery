@@ -5,9 +5,19 @@ Documentation: [User Guide and grading mapping](docs/USER_GUIDE.md) |
 
 Ask natural-language questions about the team's real FAOSTAT database. The
 Streamlit interface displays answers, original result tables, units, trends when
-appropriate, and the actual SQL/tool evidence. The default view covers Argentina,
-Brazil, Canada, China, India and Kenya; rankings refer to these six countries.
-The snapshot spans 1961-2024 with availability varying by product and country.
+appropriate, and actual SQL/tool evidence. Full setup provides three collections:
+
+- **Global reporting areas:** real normalized QCL facts for 202 reviewed current
+  reporting areas, global rankings, crop shares, trends, regional and hemisphere groups.
+- **Satellite land cover:** eight actual WorldCover 2021 herbaceous-crop area
+  estimates from FAO Land Cover. This is not named-crop yield or harvested area.
+- **Six-country collection:** the original Argentina, Brazil, Canada, China,
+  India and Kenya demonstration, retained separately.
+
+The QCL snapshot spans 1961-2024, with availability varying by product and area.
+Global rankings exclude geographic totals, historical composites and overlapping
+China aggregates. Whole-country totals are never split into invented hemispheric
+production. See [geographic policy](docs/GEOGRAPHY.md).
 
 ## Setup
 
@@ -27,6 +37,17 @@ uv run python scripts/setup_engine.py
 
 The second command installs official, unmodified Codex CLI 0.172.0 only into this
 checkout's ignored `.runtime/engine`. It does not replace any global CLI or app.
+
+Continue with [full database setup](docs/DATABASE_UPGRADE.md) for a fresh restore,
+real normalized relations, the attributed offline satellite snapshot, restricted
+reader grants and collection configuration. The original dump is preserved.
+For native PowerShell commands and the actual-machine checklist, see
+[Windows setup](docs/WINDOWS.md). Full Windows model-backed acceptance is pending.
+
+### Original six-country setup
+
+The following minimal route retains the earlier demonstration only. Use the
+full setup above to enable global reporting areas and satellite land cover.
 
 Restore the database and create a reader using [database setup](database/README.md),
 then copy `.env.example` to `.env` and configure the reader connection. Do not use
@@ -65,11 +86,17 @@ check question interpretation. This is state/configuration isolation, not a sepa
 OS or compute sandbox. Requests in this checkout are serialized.
 
 The real-data application does not substitute the old synthetic normalized seed
-tables. Satellite imagery and forecasts are unsupported. Global area mode includes
-geographic aggregates and must not be described as a global country ranking.
+tables. The full release populates actual logical relations under `faostat` while
+preserving the old public tables. It queries a separate satellite-derived source
+with explicit metric and provenance. New image classification and forecasting
+are unsupported. Raw `agricultural_data` still includes geographic aggregates;
+use `normalized_agricultural` for current reporting-area rankings.
 
-macOS arm64 is verified; Windows, other model providers and another physical
-machine are not yet verified. The cluster helper specifically targets macOS/Linux.
+macOS arm64 is verified. Windows-specific executable, installer, environment and
+process-tree paths have automated tests; a full Windows deployment, other model
+providers and another physical machine are not yet verified. The cluster helper
+specifically targets macOS/Linux, with `--database agriculture_app` available
+for the fresh normalized release.
 Credentials, local plans, generated evidence, engine binaries and runtime state
 are ignored by Git. The English user guide and technical review are under `docs/`;
 formal report and video work remain separate from this implementation.

@@ -14,9 +14,10 @@ from typing import Any
 import psycopg
 from psycopg.rows import dict_row
 
+from .collections import COLLECTIONS, FAOSTAT_SOURCE
 from .sql_guard import ALLOWED_VIEWS, UnsafeSQL, validate_sql
 
-SOURCE = "FAOSTAT Crops and Livestock Products, team database snapshot"
+SOURCE = FAOSTAT_SOURCE
 COLUMNS = {
     "country": "text",
     "product": "text",
@@ -60,6 +61,7 @@ class DatabaseTools:
         self.row_limit = row_limit
         self.timeout_ms = timeout_ms
         self._results: dict[str, dict] = {}
+        self._latest_result_id: str | None = None
         self._metadata: dict | None = None
 
     @contextmanager
@@ -94,35 +96,34 @@ class DatabaseTools:
 
     def get_database_schema(self) -> dict:
         try:
+            expected_columns = {**COLUMNS, **COLLECTIONS[self.view].get("columns", {})}
             with self._connection() as conn:
                 cursor = conn.execute(f"SELECT * FROM public.{self.view} LIMIT 0")
                 columns = [column.name for column in cursor.description]
-                if columns != list(COLUMNS):
+                if columns != list(expected_columns):
                     raise ValueError("Unexpected view columns.")
             return {
                 "view": f"public.{self.view}",
-                "columns": COLUMNS.copy(),
-                "source": SOURCE,
+                "columns": expected_columns,
+                "source": COLLECTIONS[self.view]["source"],
                 "scope": self._scope(),
                 "row_limit": self.row_limit,
                 "timeout_ms": self.timeout_ms,
                 "notes": [
                     "Resolve exact country, product, measurement, unit and years with search_metadata before querying.",
-                    "Value is numeric; Yield in kg/ha is normalized by the view to t/ha.",
+                    "Value is numeric; preserve the source measurement and unit.",
                     "Do not add values with different units or measurements.",
-                    "Global agricultural_data includes geographic aggregates; do not call all areas countries.",
-                    "No satellite data is available through these real FAOSTAT views.",
+                    "An exact query with no rows is a valid no_data outcome. Verify that same result_id with expectations={} and return no_data. Do not remove the requested year/country/product filters just to obtain a nonempty answer.",
+                    "Year coverage expectations require year in the SELECT output. Include year and unit when verifying those fields. For a computed aggregate with no year column, verify only fields actually returned; SQL/reference review checks the filter. Verification always applies to the latest execute_sql result_id; rerun the intended query if you inspected another result afterwards.",
+                    "Return requested calculated fields in SQL rows, not only answer text. For percentage change, a SQL pattern is WITH p AS (SELECT MAX(CASE WHEN year=START_YEAR THEN value END) AS start_value, MAX(CASE WHEN year=END_YEAR THEN value END) AS end_value FROM SELECTED_VIEW WHERE exact_series_filters) SELECT start_value,end_value,100*(end_value-start_value)/NULLIF(start_value,0) AS change_percent FROM p. Replace placeholders and preserve the exact series unit.",
+                    *COLLECTIONS[self.view]["notes"],
                 ],
             }
         except (psycopg.Error, ValueError, PermissionError) as exc:
             return {"error": self._error(exc)}
 
     def _scope(self) -> str:
-        if self.view == "country_agricultural":
-            return "Original six-country view only: Argentina, Brazil, Canada, China, India and Kenya."
-        return (
-            "All FAOSTAT areas in the team snapshot, including geographic aggregates."
-        )
+        return COLLECTIONS[self.view]["scope"]
 
     def _load_metadata(self) -> dict:
         if self._metadata is not None:
@@ -197,7 +198,7 @@ class DatabaseTools:
             terms.update(aliases[t] for t in list(terms) if t in aliases)
             result = {
                 "view": f"public.{self.view}",
-                "source": SOURCE,
+                "source": COLLECTIONS[self.view]["source"],
                 "scope": self._scope(),
                 "year_range": [metadata.get("first_year"), metadata.get("last_year")],
                 "records": metadata.get("records"),
@@ -224,12 +225,14 @@ class DatabaseTools:
             result["notes"] = [
                 "Year ranges describe each metadata label, not every country/product combination.",
                 "Check requested combinations using SQL; an item may have missing years.",
+                *COLLECTIONS[self.view]["notes"],
             ]
             return result
         except (psycopg.Error, ValueError, PermissionError) as exc:
             return {"error": self._error(exc)}
 
     def execute_sql(self, query: str) -> dict:
+        self._latest_result_id = None
         try:
             safe_sql = validate_sql(query, self.view)
             with self._connection() as conn, conn.cursor(name="agent_result") as cursor:
@@ -249,7 +252,7 @@ class DatabaseTools:
                 "row_count": len(rows),
                 "truncated": truncated,
                 "sql": safe_sql,
-                "source": SOURCE,
+                "source": COLLECTIONS[self.view]["source"],
                 "scope": self._scope(),
                 "warnings": [
                     f"Result truncated to {self.row_limit} rows; refine the query."
@@ -258,6 +261,7 @@ class DatabaseTools:
                 else [],
             }
             self._results[result["result_id"]] = copy.deepcopy(result)
+            self._latest_result_id = result["result_id"]
             if len(self._results) > 50:
                 del self._results[next(iter(self._results))]
             return result
@@ -282,6 +286,12 @@ class DatabaseTools:
         if result is None:
             return {
                 "error": "Unknown result_id for this request session.",
+                "verified": False,
+                "passed": False,
+            }
+        if result_id != self._latest_result_id:
+            return {
+                "error": "Only the latest SQL execution can be verified. Rerun the complete intended query, then verify its new result_id; do not select an earlier result after another SQL execution.",
                 "verified": False,
                 "passed": False,
             }
@@ -369,7 +379,9 @@ class DatabaseTools:
             extra_years = sorted(set(years) - set(expected_years))
             if missing_years:
                 failures.append(
-                    "Missing requested years: " + ", ".join(map(str, missing_years))
+                    "Missing requested years: "
+                    + ", ".join(map(str, missing_years))
+                    + ". Year expectations check returned year columns. Rerun the same intended query with year in SELECT, or omit year expectations for a derived aggregate with no year column; do not change the requested filters or row limit."
                 )
             if extra_years:
                 failures.append(
@@ -387,5 +399,9 @@ class DatabaseTools:
             "missing_years": missing_years,
             "failures": failures,
             "warnings": warnings,
-            "note": "Checks use original stored rows; they do not prove SQL matches every meaning of the question.",
+            "note": (
+                "This query returned no matching rows. To confirm no_data, verify this same result_id with expectations={}; do not remove or change the requested filters to find other data."
+                if not rows
+                else "Checks use original stored rows; they do not prove SQL matches every meaning of the question."
+            ),
         }

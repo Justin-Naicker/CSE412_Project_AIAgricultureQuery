@@ -4,6 +4,12 @@
   and the final-phase grading/submission mapping. For graders and teammates.
 - [Technical Review](TECHNICAL_REVIEW.md): architecture, database and API contracts,
   tool behavior, isolation, verification evidence, operations and review limits.
+- [Windows setup](WINDOWS.md): PowerShell installation and actual-machine checklist.
+- [Full database setup](DATABASE_UPGRADE.md): fresh restore, normalized QCL and satellite import, reader grants, collections.
+- [Normalization](NORMALIZATION.md): real relation grain, missing values, units and repeat-import checks.
+- [Geography](GEOGRAPHY.md): reporting-area exclusions, regions and hemisphere semantics.
+- [Satellite land cover](SATELLITE.md): real source, metric, reproducible import and limitations.
+- [Query coverage](QUERY_COVERAGE.md): proposal-based references and remaining scope.
 
 Keep `images/` with the User Guide so its screenshots render in GitHub or a local
 Markdown viewer. These documents describe the local application implementation;

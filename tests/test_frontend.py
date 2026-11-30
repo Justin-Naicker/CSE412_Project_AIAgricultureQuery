@@ -4,10 +4,19 @@ import sys
 from pathlib import Path
 from types import ModuleType
 
+import pytest
 import streamlit as st
 from streamlit.testing.v1 import AppTest
 
 APP = Path(__file__).resolve().parents[1] / "frontend" / "app.py"
+
+
+@pytest.fixture(autouse=True)
+def isolated_ui_configuration(monkeypatch, tmp_path):
+    """A developer's installed collections must not alter UI test assumptions."""
+    monkeypatch.setenv("CODEX_DB_ROOT", str(tmp_path))
+    for name in ("CODEX_DB_DSN", "CODEX_DB_VIEW", "CODEX_DB_COLLECTIONS"):
+        monkeypatch.delenv(name, raising=False)
 
 
 def install_backend(monkeypatch, answer):
@@ -206,3 +215,85 @@ def test_submission_redraws_disabled_input_then_runs_once(monkeypatch):
     assert app.chat_input[0].disabled is False
     assert app.session_state["pending_question"] is None
     assert len(app.session_state["turns"]) == 1
+
+
+def test_collection_switch_clears_history_and_selects_isolated_backend(
+    monkeypatch, tmp_path
+):
+    monkeypatch.setenv("CODEX_DB_ROOT", str(tmp_path))
+    monkeypatch.setenv("CODEX_DB_VIEW", "country_agricultural")
+    monkeypatch.setenv(
+        "CODEX_DB_COLLECTIONS", "country_agricultural,satellite_agricultural"
+    )
+    calls = []
+
+    class CollectionAgent:
+        def __init__(self, view):
+            self.view = view
+
+        @classmethod
+        def from_env(cls, *, view=None):
+            return cls(view or "country_agricultural")
+
+        def ask(self, question, history, on_progress):
+            calls.append((self.view, question, history))
+            return {
+                "status": "ok",
+                "answer": "Recorded area from the selected collection.",
+                "data": [{"country": "Kenya", "value": 2641030, "unit": "ha"}],
+                "warnings": [],
+                "trace": [],
+            }
+
+    module = ModuleType("codex_db.agent")
+    module.DatabaseAgent = CollectionAgent
+    monkeypatch.setitem(sys.modules, "codex_db.agent", module)
+    app = AppTest.from_file(str(APP), default_timeout=15).run()
+    app.chat_input[0].set_value("First collection question").run()
+    assert len(app.session_state["turns"]) == 1
+    assert calls[0][0] == "country_agricultural"
+
+    app.sidebar.selectbox[0].select("satellite_agricultural").run()
+    assert not app.exception
+    assert app.session_state["turns"] == []
+    assert len(app.dataframe) == 0
+    assert "Satellite land cover" in app.sidebar.markdown[0].value
+    assert any("not a named crop" in text.value for text in app.sidebar.caption)
+    assert calls == [("country_agricultural", "First collection question", [])]
+
+    next(button for button in app.button if button.label == "Look up").click().run()
+    assert not app.exception
+    assert calls[-1][0] == "satellite_agricultural"
+    assert calls[-1][2] == []
+    assert "WorldCover" in calls[-1][1]
+    assert any("satellite-derived" in text.value for text in app.caption)
+
+    app.sidebar.selectbox[0].select("country_agricultural").run()
+    app.chat_input[0].set_value("Back to original source").run()
+    assert calls[-1] == ("country_agricultural", "Back to original source", [])
+
+
+def test_default_satellite_collection_uses_satellite_examples(monkeypatch, tmp_path):
+    monkeypatch.setenv("CODEX_DB_ROOT", str(tmp_path))
+    monkeypatch.setenv("CODEX_DB_VIEW", "satellite_agricultural")
+    monkeypatch.delenv("CODEX_DB_COLLECTIONS", raising=False)
+    calls = install_backend(monkeypatch, {})
+    app = AppTest.from_file(str(APP), default_timeout=15).run()
+    assert not app.exception
+    assert len(app.sidebar.selectbox) == 0
+    assert "Satellite land cover" in app.sidebar.markdown[0].value
+    assert any("land-cover areas" in text.value for text in app.sidebar.caption)
+    assert next(button for button in app.button if button.label == "Look up").help
+    assert calls == []
+
+
+def test_unknown_collection_configuration_stops_before_model(monkeypatch, tmp_path):
+    monkeypatch.setenv("CODEX_DB_ROOT", str(tmp_path))
+    monkeypatch.setenv("CODEX_DB_VIEW", "country_agricultural")
+    monkeypatch.setenv("CODEX_DB_COLLECTIONS", "country_agricultural,pg_roles")
+    calls = install_backend(monkeypatch, {})
+    app = AppTest.from_file(str(APP), default_timeout=15).run()
+    assert not app.exception
+    assert "Unknown data collection" in app.error[0].value
+    assert len(app.chat_input) == 0
+    assert calls == []

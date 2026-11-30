@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import json
+import ntpath
 import os
+import signal
 import subprocess
 import sys
 from pathlib import Path
@@ -12,11 +14,35 @@ PINNED_CODEX_VERSION = "0.172.0"
 TOOL_NAMES = ["get_database_schema", "search_metadata", "execute_sql", "verify_result"]
 
 
+def is_windows() -> bool:
+    return sys.platform == "win32"
+
+
+def windows_system_root() -> str:
+    root = os.environ.get("SYSTEMROOT") or os.environ.get("SystemRoot")
+    if not root or not ntpath.isabs(root):
+        raise ValueError(
+            "Windows requires an absolute SYSTEMROOT environment variable."
+        )
+    return root
+
+
 def clean_environment(state_home: Path) -> dict[str, str]:
     # No inherited OPENAI*, CODEX*, app sockets, gateways, provider keys, or PG auth.
     result = {
         k: os.environ[k]
-        for k in ("HOME", "USER", "TMPDIR", "LANG", "LC_ALL", "SYSTEMROOT")
+        for k in (
+            "HOME",
+            "USER",
+            "TMPDIR",
+            "LANG",
+            "LC_ALL",
+            "SYSTEMROOT",
+            "USERPROFILE",
+            "USERNAME",
+            "TEMP",
+            "TMP",
+        )
         if k in os.environ
     }
     result.update(
@@ -27,6 +53,13 @@ def clean_environment(state_home: Path) -> dict[str, str]:
             "RUST_LOG": "error",
         }
     )
+    if is_windows():
+        system_root = windows_system_root()
+        result["SYSTEMROOT"] = system_root
+        result["WINDIR"] = system_root
+        # Do not inherit a user's PATH (which can select a personal Codex/router).
+        # Python and Codex are launched by absolute paths; system utilities live here.
+        result["PATH"] = ";".join((ntpath.join(system_root, "System32"), system_root))
     return result
 
 
@@ -35,9 +68,10 @@ def find_binary(runtime_root: Path) -> Path:
     if override:
         binary = Path(override).expanduser().resolve()
     else:
+        executable = "codex.exe" if is_windows() else "codex"
         candidates = list(
             (runtime_root / "engine/node_modules/@openai").glob(
-                "codex-*/vendor/*/bin/codex"
+                f"codex-*/vendor/*/bin/{executable}"
             )
         )
         if len(candidates) != 1:
@@ -54,6 +88,60 @@ def find_binary(runtime_root: Path) -> Path:
             "Codex must be installed inside this project's engine directory."
         )
     return binary
+
+
+def process_launch_options() -> dict:
+    if is_windows():
+        # A separate console process group keeps request termination scoped.
+        return {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP}
+    return {"start_new_session": True}
+
+
+def terminate_process_tree(
+    process: subprocess.Popen, state_home: Path, *, force: bool = False
+) -> None:
+    """Stop only this request's process tree, with a bounded utility invocation."""
+    if is_windows():
+        # terminate()/kill() alone leave the MCP Python grandchild running on Windows.
+        # No shell, image-name wildcard, global Codex shutdown, or inherited PATH.
+        command = [
+            ntpath.join(windows_system_root(), "System32", "taskkill.exe"),
+            "/PID",
+            str(process.pid),
+            "/T",
+            "/F",
+        ]
+        try:
+            result = subprocess.run(
+                command,
+                env=clean_environment(state_home),
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                timeout=10,
+                check=False,
+            )
+            if result.returncode == 0:
+                return
+        except (OSError, subprocess.TimeoutExpired):
+            pass
+        # A process may already have exited. Reap the direct child even if taskkill
+        # is unavailable; this fallback alone does not prove descendant cleanup.
+        process.kill()
+        return
+    try:
+        os.killpg(process.pid, signal.SIGKILL if force else signal.SIGTERM)
+    except ProcessLookupError:
+        pass
+
+
+def cleanup_timed_out_process(process: subprocess.Popen, state_home: Path) -> None:
+    terminate_process_tree(process, state_home)
+    try:
+        process.communicate(timeout=5)
+    except subprocess.TimeoutExpired:
+        terminate_process_tree(process, state_home, force=True)
+        # Never follow a failed tree cleanup with an unbounded pipe read.
+        process.communicate(timeout=5)
 
 
 def toml_string(value: str) -> str:

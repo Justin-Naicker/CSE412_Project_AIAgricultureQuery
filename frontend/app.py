@@ -11,6 +11,8 @@ import pandas as pd
 import streamlit as st
 from dotenv import load_dotenv
 
+from codex_db.collections import COLLECTIONS, configured_views
+
 MAX_TURNS = 8
 SAMPLES = (
     ("Look up", "What was maize production in Brazil in 2022? Include the unit."),
@@ -42,26 +44,16 @@ TRACE_KEYS = (
 )
 
 
-def _scope() -> tuple[str, str]:
+def _scope(view: str | None = None) -> tuple[str, str]:
     # Match DatabaseAgent.from_env before drawing the first screen. No model or
     # database connection is needed to identify the configured collection.
     root = Path(os.environ.get("CODEX_DB_ROOT", Path.cwd())).expanduser().resolve()
     load_dotenv(root / ".env", override=False)
-    if os.environ.get("CODEX_DB_VIEW", "country_agricultural") == "agricultural_data":
-        return (
-            "All FAOSTAT areas",
-            (
-                "This source includes countries and geographic aggregates. Ask for a "
-                "specific area; an unrestricted ranking can include aggregates."
-            ),
-        )
-    return (
-        "Six-country collection",
-        (
-            "Canada, India, China, Kenya, Brazil, and Argentina. Rankings cover this "
-            "collection. Available years and measurements vary by product."
-        ),
-    )
+    selected = view or os.environ.get("CODEX_DB_VIEW", "country_agricultural")
+    profile = COLLECTIONS.get(selected)
+    if profile is None:
+        return "Unknown collection", "Check CODEX_DB_VIEW before querying."
+    return profile["title"], profile["detail"]
 
 
 def _safe_trace(trace: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -101,7 +93,7 @@ def _chart(rows: list[dict[str, Any]]) -> None:
     )
 
 
-def _render_result(result: dict[str, Any]) -> None:
+def _render_result(result: dict[str, Any], view: str = "country_agricultural") -> None:
     status = result.get("status", "error")
     answer = str(result.get("answer") or "No answer was returned. Try again.")
     if status == "error":
@@ -121,9 +113,13 @@ def _render_result(result: dict[str, Any]) -> None:
     if rows:
         st.dataframe(rows, hide_index=True, width="stretch")
         _chart(rows)
-        st.caption(
-            f"{len(rows):,} displayed rows | Source: FAOSTAT Crops and Livestock Products"
-        )
+        source = COLLECTIONS[view]["source"]
+        for event in result.get("trace", []):
+            if event.get("tool") == "execute_sql" and event.get("result", {}).get(
+                "source"
+            ):
+                source = event["result"]["source"]
+        st.caption(f"{len(rows):,} displayed rows | Source: {source}")
     evidence = _safe_trace(result.get("trace", []))
     if evidence:
         with st.expander("Query details and database evidence"):
@@ -147,13 +143,30 @@ def main() -> None:
     st.write(
         "Explore agricultural data in plain language. Compare countries, follow trends, and inspect the evidence."
     )
-    scope_title, scope_detail = _scope()
+    # Load this checkout's configuration before selecting a collection.
+    _scope()
+    default_view = os.environ.get("CODEX_DB_VIEW", "country_agricultural")
+    try:
+        views = configured_views(default_view, os.environ.get("CODEX_DB_COLLECTIONS"))
+    except ValueError:
+        st.error("Unknown data collection. Check CODEX_DB_COLLECTIONS.")
+        return
     with st.sidebar:
         st.subheader("Data collection")
+        selected_view = views[0]
+        if len(views) > 1:
+            selected_view = st.selectbox(
+                "Choose a data source",
+                views,
+                index=views.index(default_view) if default_view in views else 0,
+                format_func=lambda view: COLLECTIONS[view]["title"],
+                disabled=st.session_state.get("busy", False),
+            )
+        scope_title, scope_detail = _scope(selected_view)
         st.markdown(f"**{scope_title}**")
         st.caption(scope_detail)
         st.caption(
-            "Source: FAOSTAT Crops and Livestock Products. Answers use database records; missing data is not estimated."
+            f"Source: {COLLECTIONS[selected_view]['source']}. Answers use database records; missing data is not filled in."
         )
         st.divider()
         st.caption(
@@ -166,20 +179,63 @@ def main() -> None:
             f"The most recent {MAX_TURNS} exchanges are retained in this browser session."
         )
 
-    if "turns" not in st.session_state or reset:
+    changed_collection = (
+        st.session_state.get("collection", selected_view) != selected_view
+    )
+    st.session_state.collection = selected_view
+    if "turns" not in st.session_state or reset or changed_collection:
         st.session_state.turns = []
     if "busy" not in st.session_state:
         st.session_state.busy = False
-    if "pending_question" not in st.session_state:
+    if "pending_question" not in st.session_state or changed_collection:
         st.session_state.pending_question = None
 
     if not st.session_state.turns:
         st.subheader("Start with a question")
         st.caption("Try an example, or write your own below.")
 
+    samples = SAMPLES
+    if selected_view == "normalized_agricultural":
+        samples = (
+            (
+                "Look up",
+                "What was the percentage change in Brazil's maize production from 2020 to 2021? Return start_value, end_value, change_percent, and unit.",
+            ),
+            (
+                "Compare",
+                "Compare sugar cane yield in India and Brazil for the latest 15 calendar years ending at the latest common observed year. State the chosen range and return country, year, value, unit.",
+            ),
+            (
+                "Explore a trend",
+                "Show green coffee yield in Colombia from 2000 through the latest recorded year, ordered by year. Include year, value, and unit.",
+            ),
+            (
+                "Rank countries",
+                "Rank the top 10 country reporting areas by wheat production in 2021, largest first. Include country, value, unit.",
+            ),
+        )
+    if selected_view == "satellite_agricultural":
+        samples = (
+            (
+                "Look up",
+                "What was the satellite-derived Herbaceous crops area in Kenya in 2021 from WorldCover? Include the unit.",
+            ),
+            (
+                "Compare",
+                "Compare Herbaceous crops area from WorldCover for India and Brazil in 2021.",
+            ),
+            (
+                "Check coverage",
+                "Which countries and years are available in the satellite land-cover collection?",
+            ),
+            (
+                "Rank areas",
+                "Rank the imported countries by Herbaceous crops area from WorldCover in 2021.",
+            ),
+        )
     sample_question = None
     for column, (label, question) in zip(
-        st.columns(len(SAMPLES)), SAMPLES, strict=True
+        st.columns(len(samples)), samples, strict=True
     ):
         if column.button(
             label, help=question, disabled=st.session_state.busy, width="stretch"
@@ -190,7 +246,7 @@ def main() -> None:
         with st.chat_message("user"):
             st.markdown(turn["question"])
         with st.chat_message("assistant"):
-            _render_result(turn["result"])
+            _render_result(turn["result"], selected_view)
 
     typed = st.chat_input(
         "Ask about a crop, country, or year...", disabled=st.session_state.busy
@@ -220,7 +276,11 @@ def main() -> None:
                 try:
                     from codex_db.agent import DatabaseAgent
 
-                    agent = DatabaseAgent.from_env()
+                    agent = (
+                        DatabaseAgent.from_env()
+                        if selected_view == default_view
+                        else DatabaseAgent.from_env(view=selected_view)
+                    )
                     result = agent.ask(
                         question, history=history, on_progress=progress.write
                     )
@@ -243,7 +303,7 @@ def main() -> None:
                     state="complete" if result.get("status") != "error" else "error",
                     expanded=False,
                 )
-            _render_result(result)
+            _render_result(result, selected_view)
         st.session_state.turns = (
             st.session_state.turns + [{"question": question, "result": result}]
         )[-MAX_TURNS:]

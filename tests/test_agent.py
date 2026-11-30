@@ -221,7 +221,12 @@ def prepare_fake_runtime(
 
     monkeypatch.setattr(agent.subprocess, "Popen", FakeProcess)
     monkeypatch.setattr(
-        agent.os, "killpg", lambda pid, signal: captures.update(terminated_pid=pid)
+        agent,
+        "cleanup_timed_out_process",
+        lambda process, state: (
+            captures.update(terminated_pid=process.pid),
+            process.communicate(timeout=5),
+        ),
     )
     return captures
 
@@ -255,14 +260,17 @@ def test_offline_runtime_returns_an_error_without_leaking_credentials(
     assert "secret-marker" not in repr(result)
 
 
-def test_timeout_terminates_only_the_child_process_group(monkeypatch, tmp_path):
+def test_timeout_cleans_up_only_the_request_process(monkeypatch, tmp_path):
     captured = prepare_fake_runtime(monkeypatch, tmp_path, timeout=True)
     service = agent.DatabaseAgent(tmp_path, "dbname=unused user=reader", timeout=2)
     result = service.ask("What was Canada's wheat production in 2020?")
     assert result["status"] == "error"
     assert "time limit" in result["answer"]
     assert captured["terminated_pid"] == 99999999
-    assert captured["start_new_session"] is True
+    if agent.os.name == "nt":
+        assert captured["creationflags"] == subprocess.CREATE_NEW_PROCESS_GROUP
+    else:
+        assert captured["start_new_session"] is True
 
 
 def test_requests_launch_only_explicit_binary_with_isolated_environment(
