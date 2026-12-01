@@ -5,7 +5,8 @@
 - [Technical Review](TECHNICAL_REVIEW.md): architecture, database and API contracts,
   tool behavior, isolation, verification evidence, operations and review limits.
 - [Windows setup](WINDOWS.md): PowerShell installation and actual-machine checklist.
-- [DeepSeek demo](DEEPSEEK_DEMO.md): private API key setup for recording on a teammate's computer.
+- [DeepSeek demo](DEEPSEEK_DEMO.md): in-app model guidance, session-only API keys,
+  optional persistent terminal configuration, and recording on a teammate's computer.
 - [Full database setup](DATABASE_UPGRADE.md): fresh restore, normalized QCL and satellite import, reader grants, collections.
 - [Normalization](NORMALIZATION.md): real relation grain, missing values, units and repeat-import checks.
 - [Geography](GEOGRAPHY.md): reporting-area exclusions, regions and hemisphere semantics.

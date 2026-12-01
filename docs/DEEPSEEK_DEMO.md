@@ -14,7 +14,7 @@ official project-local Codex 0.172.0, PostgreSQL 18.7 and actual DeepSeek API ca
 No protocol bridge, additional model service or change to database permissions
 was required. Native Windows end-to-end remains unverified.
 
-## Recording teammate: first-time preparation
+## Recording teammate or grader: first-time preparation
 
 1. Use the reviewed application revision, install dependencies and the project's
    independent official CLI with `uv sync --extra dev` and
@@ -25,18 +25,55 @@ was required. Native Windows end-to-end remains unverified.
 3. Obtain the temporary demo key directly from its owner through a private
    channel. Do not put it in GitHub, the group channel, a PR, this manual, or a
    screen recording. Do not share a DeepSeek account password.
-4. In a terminal at this checkout, run:
+4. Start the interface with `uv run codex-db --ui` and open its printed local URL.
+   Expand **Model setup** in the application's main page. In **Model provider**,
+   choose **DeepSeek API**, use model
+   `deepseek-flash` and the preset `https://api.deepseek.com` endpoint, then paste
+   the key into the password field. Click **Apply session settings**.
+   Applying settings does not make an API request.
+5. Click **Run model + database test** in that panel. This makes a real
+   model request and may incur API charges. It checks the actual tool/database
+   path, so a database or engine setup error must be fixed separately from an
+   API credential error. A saved or applied setting alone is not proof that the
+   connection works.
+6. Confirm the active model and endpoint, collapse **Model setup**, and try the
+   examples below. On a configured machine, this needs no Ollama model service.
+   Internet access to DeepSeek is required. Prepare credentials before recording
+   or sharing your screen.
+
+The page's settings apply only to that browser session. They do not edit `.env`,
+modify environment variables for other sessions, or change personal Codex
+configuration. An existing configured key is never prefilled into the password
+field. A blank key can retain an existing key only for the same endpoint;
+changing the endpoint requires its own key when authentication is needed.
+Switching to local Ollama drops the API key from the session's model settings.
+**Reset session settings** clears the session override, test status, key input
+and conversation and
+returns to the deployment's `.env`/environment configuration. It does not revoke
+or delete a key already saved in that deployment configuration.
+
+The same panel also supports **Local Ollama** and **Other Responses API**. The
+latter requires a Responses-compatible endpoint, not just a Chat Completions
+endpoint advertised as OpenAI-compatible. Use a model and endpoint available on
+the recording machine. The
+application has limited real DeepSeek verification below; an arbitrary endpoint
+still needs its own tool-protocol compatibility check.
+
+## Optional persistent terminal setup
+
+For a private review machine that should retain its DeepSeek configuration
+between browser sessions, run this alternative in the checkout's terminal:
 
    ```sh
    uv run python scripts/configure_deepseek.py
    ```
 
-   Paste the key into the hidden prompt and press Enter. The command updates
-   only this checkout's ignored `.env`, preserves database settings, and makes
-   no network request. Explicit shell environment variables override `.env`;
-   remove conflicting model settings from that terminal before launching.
-5. Restart the interface with `uv run codex-db --ui`. On a configured machine,
-   this needs no Ollama model service. Internet access to DeepSeek is required.
+Paste the key into the hidden prompt and press Enter. This command updates only
+the checkout's ignored `.env`, preserves database settings, and makes no network
+request. On POSIX systems it restricts the file to mode 0600. Explicit shell
+environment variables override `.env`; remove conflicting model settings from
+that terminal and restart the app after changing the persistent configuration.
+An applied session override takes precedence for that session until reset.
 
 The equivalent private settings are:
 
@@ -81,8 +118,10 @@ question and ensure it returns no data rather than a forecast. Existing local
 Qwen acceptance alone does not establish DeepSeek behavior; the API checks above
 are separate evidence. Rehearse on the actual recording machine as well.
 
-Prepare the private key before sharing your screen. Record the application UI,
-not `.env`, configuration prompts or diagnostics. The API receives the question,
+Prepare the private key before sharing your screen. Record the application UI
+with **Model setup** collapsed, not `.env`, configuration prompts or diagnostics.
+The password field masks its contents; avoid recording credential entry anyway.
+The API receives the question,
 recent conversation, tool schemas, database metadata and query results needed
 for the answer. The database connection password is supplied locally to the
 Python tools, not included in the model prompt.
@@ -102,12 +141,19 @@ than silently fall back to another paid account.
 ## After recording or to return to local Qwen
 
 The key owner can delete/revoke the dedicated demo key on the DeepSeek platform.
-Each teammate should remove the key from their private `.env`. This revokes
+Each teammate should click **Reset session settings** and remove any persistently
+saved demo key from private `.env`. Browser-session settings do not write the
+key to disk, but they reside in the Streamlit server's session memory while in
+use. This is not an account-based production authentication or multiuser secret
+management system. Revocation disables
 model access, not the local database or already recorded video. If retaining
 the API option for graders, document that a new authorized key is required.
 
-To restore the previous local configuration, preserve the database settings and
-set:
+For a session-only return to a local model, choose **Local Ollama** in **Model
+setup**, enter its model name and local URL, and click **Apply session settings**.
+The local service and
+weights must already be available. To restore the persistent local configuration,
+preserve the database settings and set:
 
 ```dotenv
 CODEX_DB_MODEL_URL=http://127.0.0.1:11434/v1

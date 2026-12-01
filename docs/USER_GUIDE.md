@@ -1,6 +1,7 @@
 # Agriculture Query User Guide
 
-For graders and teammates. Application version 0.1.0; verified on November 29, 2026.
+For graders and teammates. Application version 0.1.0. Database/UI evidence dates
+from November 29, 2026; separate DeepSeek API verification is dated December 1.
 
 ## 1. What the application does
 
@@ -88,7 +89,11 @@ a complete Windows deployment has not yet been verified.
      Use PostgreSQL 18 for the supplied dump. Do not use an administrator account
      for the app.
 
-3. Set the model options in `.env`. Preserve the database connection from step 2:
+3. Choose how to configure the model, preserving the database connection from
+   step 2. The **Model setup** panel in the running app supports session-only
+   DeepSeek, local Ollama or another Responses-compatible endpoint. Use the
+   page instructions below. For a persistent local-model configuration, these
+   private `.env` settings remain available:
 
    ```dotenv
    CODEX_DB_MODEL=qwen3.6:35b-a3b-q8_0
@@ -107,9 +112,43 @@ a complete Windows deployment has not yet been verified.
 
 For recording without a large local model, follow [DeepSeek demo setup](DEEPSEEK_DEMO.md).
 The actual DeepSeek Responses API was verified with the existing project engine
-on macOS. Its hidden-input setup preserves the database reader configuration.
+on macOS. The page's model setup and the optional hidden-input terminal setup
+preserve the database reader configuration.
 Each recording machine still needs the database and project dependencies;
 sharing an API key does not share a database server.
+
+### Connect a model in the application
+
+![Model setup with empty password input and session-only configuration](images/app-model-setup.jpg)
+
+1. Expand **Model setup** on the main page. Complete the listed prerequisites first: a running
+   PostgreSQL database with a restricted reader and the project's installed
+   official engine. This panel configures the model; it does not install or
+   restore the database.
+2. In **Model provider**, choose **DeepSeek API**, **Local Ollama**, or **Other
+   Responses API**. The last option requires Responses support, not merely
+   Chat Completions compatibility. For DeepSeek, use `deepseek-flash` and the preset
+   `https://api.deepseek.com` URL. For Ollama, enter an available local model and
+   its endpoint; the app does not download model weights.
+3. Fill **Model name** and **API base URL** as needed. Paste any required key into
+   **API key (masked)** and click **Apply session settings**.
+   The active model and endpoint are displayed. Existing configured keys are
+   never prefilled or shown. A blank key can retain a configured key only for
+   the same endpoint. Local Ollama does not reuse a cloud API key.
+4. Click **Run model + database test** before asking questions. The test
+   makes a real request and may incur API charges; applying settings alone does
+   not. Inspect its result and correct model access, database or engine setup
+   before recording.
+5. Collapse the panel before screen sharing and ask a question below. Settings
+   are private to the current browser session and do not write `.env` or change
+   another session's environment. Click **Reset session settings** to remove that
+   session override and return to the deployment configuration; this also clears
+   chat, key input and the test status.
+
+Keep keys out of Git, group messages and video frames. Session keys remain in
+the server's memory while used; the app is a local demonstration, not a public
+multiuser credential-management service. Resetting the page does not revoke a
+provider key or remove one previously saved in private `.env`.
 
 To enable the optional satellite collection, first follow its
 [snapshot import instructions](SATELLITE.md), then add this line to `.env` and
@@ -150,7 +189,7 @@ These are useful requests:
 | Hemisphere groups (Global reporting areas) | Compare total maize production in 2021 by hemisphere. Keep Both and Unknown separate; include hemisphere, year, value, and unit. |
 | Satellite land cover (select that collection first) | What was the satellite-derived Herbaceous crops area in Kenya in 2021 from WorldCover? Include the unit. |
 
-The last example intentionally omits the product, measurement, and year. Answer
+The **Clarification** example intentionally omits the product, measurement, and year. Answer
 the clarification with a complete request such as "Compare wheat production in
 India and Brazil in 2020." This avoids guessing what you intended.
 
@@ -193,6 +232,8 @@ and distinguishes the metric from harvested area, production and yield.
 | Another request is running | Wait for the other request in this checkout to finish, then retry. |
 | Timeout or incomplete verification | Narrow the date range or requested result size. The default limit is 200 returned rows. |
 | Agent unavailable or connection error | Check `.env`, the dedicated database reader, the installed project CLI, and the configured model service. Restart the interface after changing configuration. |
+| Model setup test fails | Check the active model/endpoint and its key or local service, then database/engine prerequisites. Applying settings is not a successful connection test. |
+| Changed model settings appear to have no effect | Click **Reset session settings** to use `.env`/environment settings again. Restart after changing persistent configuration; explicit shell variables take precedence over `.env`. |
 | Port already in use | Use the URL of the existing instance or launch Streamlit explicitly with a free port. |
 
 To choose a different UI port, for example:

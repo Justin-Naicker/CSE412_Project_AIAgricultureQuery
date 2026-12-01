@@ -6,6 +6,10 @@ Documentation: [User Guide and grading mapping](docs/USER_GUIDE.md) |
 For recording on a teammate's computer without a large local model, see
 [DeepSeek demo setup](docs/DEEPSEEK_DEMO.md). Actual API/tool queries were verified
 on macOS; the database still needs to be installed on the recording machine.
+The app's **Model setup** panel guides teammates and graders through provider
+selection, session-only masked key entry and an explicit model/database test.
+Local Ollama remains available; no key is committed or automatically saved by
+the page. Complete the database and engine prerequisites before using the panel.
 
 Ask natural-language questions about the team's real FAOSTAT database. The
 Streamlit interface displays answers, original result tables, units, trends when

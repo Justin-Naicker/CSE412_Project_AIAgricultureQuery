@@ -15,7 +15,14 @@ APP = Path(__file__).resolve().parents[1] / "frontend" / "app.py"
 def isolated_ui_configuration(monkeypatch, tmp_path):
     """A developer's installed collections must not alter UI test assumptions."""
     monkeypatch.setenv("CODEX_DB_ROOT", str(tmp_path))
-    for name in ("CODEX_DB_DSN", "CODEX_DB_VIEW", "CODEX_DB_COLLECTIONS"):
+    for name in (
+        "CODEX_DB_DSN",
+        "CODEX_DB_VIEW",
+        "CODEX_DB_COLLECTIONS",
+        "CODEX_DB_MODEL",
+        "CODEX_DB_MODEL_URL",
+        "CODEX_DB_MODEL_API_KEY",
+    ):
         monkeypatch.delenv(name, raising=False)
 
 
@@ -75,7 +82,10 @@ def test_grounded_result_and_followup_history(monkeypatch):
     assert len(app.dataframe) == 1
     assert app.dataframe[0].value.iloc[0]["unit"] == "t"
     assert "six-country" in app.warning[0].value
-    assert len(app.expander) == 1
+    assert any(
+        expander.label == "Query details and database evidence"
+        for expander in app.expander
+    )
     assert "SELECT year" in app.code[0].value
     app.chat_input[0].set_value("And in 2021?").run()
     assert calls[1][1][0] == {
@@ -102,7 +112,7 @@ def test_clarification_and_failure_release_busy_state(monkeypatch):
     app = AppTest.from_file(str(APP), default_timeout=15).run()
     app.chat_input[0].set_value("Compare maize").run()
     assert not app.exception
-    assert "Which year" in app.info[0].value
+    assert any("Which year" in message.value for message in app.info)
     assert app.session_state["busy"] is False
 
     class BrokenAgent:
@@ -138,7 +148,7 @@ def test_no_data_is_explicit_and_global_scope_is_not_called_countries(monkeypatc
     app.chat_input[0].set_value("Wheat production in 1900").run()
     assert not app.exception
     assert len(app.dataframe) == 0
-    assert "no matching" in app.info[0].value
+    assert any("no matching" in message.value for message in app.info)
 
 
 def test_first_screen_honors_dotenv_scope(monkeypatch, tmp_path):

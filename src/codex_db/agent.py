@@ -10,11 +10,11 @@ import time
 from collections.abc import Callable
 from pathlib import Path
 
-from dotenv import load_dotenv
 from filelock import FileLock, Timeout
 
 from .collections import COLLECTIONS
 from .contracts import AskResult, error_result
+from .model_settings import ModelSettings, load_project_config, validate_model_settings
 from .runtime import (
     clean_environment,
     cleanup_timed_out_process,
@@ -158,22 +158,35 @@ class DatabaseAgent:
             raise ValueError("Unsupported database view.")
 
     @classmethod
-    def from_env(cls, *, view: str | None = None) -> DatabaseAgent:
+    def from_env(
+        cls, *, view: str | None = None, model_settings: ModelSettings | None = None
+    ) -> DatabaseAgent:
         root = Path(os.environ.get("CODEX_DB_ROOT", Path.cwd())).expanduser().resolve()
-        load_dotenv(root / ".env", override=False)
-        dsn = os.environ.get("CODEX_DB_DSN", "")
+        values = load_project_config(root)
+        dsn = values.get("CODEX_DB_DSN", "")
         if not dsn:
             raise ValueError("Configure CODEX_DB_DSN with a dedicated database reader.")
+        settings = (
+            validate_model_settings(model_settings)
+            if model_settings is not None
+            else None
+        )
         return cls(
             root,
             dsn,
-            os.environ.get("CODEX_DB_MODEL", "qwen3.6:35b-a3b-q8_0"),
-            os.environ.get("CODEX_DB_MODEL_URL", "http://127.0.0.1:11434/v1"),
+            settings.model
+            if settings is not None
+            else values.get("CODEX_DB_MODEL", "qwen3.6:35b-a3b-q8_0"),
+            settings.base_url
+            if settings is not None
+            else values.get("CODEX_DB_MODEL_URL", "http://127.0.0.1:11434/v1"),
             view
             if view is not None
-            else os.environ.get("CODEX_DB_VIEW", "country_agricultural"),
-            int(os.environ.get("CODEX_DB_REQUEST_TIMEOUT", "240")),
-            os.environ.get("CODEX_DB_MODEL_API_KEY"),
+            else values.get("CODEX_DB_VIEW", "country_agricultural"),
+            int(values.get("CODEX_DB_REQUEST_TIMEOUT", "240")),
+            settings.api_key
+            if settings is not None
+            else values.get("CODEX_DB_MODEL_API_KEY"),
         )
 
     def ask(

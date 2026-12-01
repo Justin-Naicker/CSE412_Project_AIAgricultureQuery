@@ -9,9 +9,10 @@ from typing import Any
 
 import pandas as pd
 import streamlit as st
-from dotenv import load_dotenv
 
 from codex_db.collections import COLLECTIONS, configured_views
+from codex_db.model_settings import load_project_config
+from codex_db.model_setup_ui import render_model_setup
 
 MAX_TURNS = 8
 SAMPLES = (
@@ -48,8 +49,8 @@ def _scope(view: str | None = None) -> tuple[str, str]:
     # Match DatabaseAgent.from_env before drawing the first screen. No model or
     # database connection is needed to identify the configured collection.
     root = Path(os.environ.get("CODEX_DB_ROOT", Path.cwd())).expanduser().resolve()
-    load_dotenv(root / ".env", override=False)
-    selected = view or os.environ.get("CODEX_DB_VIEW", "country_agricultural")
+    values = load_project_config(root)
+    selected = view or values.get("CODEX_DB_VIEW", "country_agricultural")
     profile = COLLECTIONS.get(selected)
     if profile is None:
         return "Unknown collection", "Check CODEX_DB_VIEW before querying."
@@ -144,10 +145,13 @@ def main() -> None:
         "Explore agricultural data in plain language. Compare countries, follow trends, and inspect the evidence."
     )
     # Load this checkout's configuration before selecting a collection.
-    _scope()
-    default_view = os.environ.get("CODEX_DB_VIEW", "country_agricultural")
+    root = Path(os.environ.get("CODEX_DB_ROOT", Path.cwd())).expanduser().resolve()
+    configuration = load_project_config(root)
+    default_view = configuration.get("CODEX_DB_VIEW", "country_agricultural")
     try:
-        views = configured_views(default_view, os.environ.get("CODEX_DB_COLLECTIONS"))
+        views = configured_views(
+            default_view, configuration.get("CODEX_DB_COLLECTIONS")
+        )
     except ValueError:
         st.error("Unknown data collection. Check CODEX_DB_COLLECTIONS.")
         return
@@ -189,6 +193,8 @@ def main() -> None:
         st.session_state.busy = False
     if "pending_question" not in st.session_state or changed_collection:
         st.session_state.pending_question = None
+
+    model_settings = render_model_setup(selected_view)
 
     if not st.session_state.turns:
         st.subheader("Start with a question")
@@ -276,11 +282,16 @@ def main() -> None:
                 try:
                     from codex_db.agent import DatabaseAgent
 
-                    agent = (
-                        DatabaseAgent.from_env()
-                        if selected_view == default_view
-                        else DatabaseAgent.from_env(view=selected_view)
-                    )
+                    if model_settings is not None:
+                        agent = DatabaseAgent.from_env(
+                            view=selected_view, model_settings=model_settings
+                        )
+                    else:
+                        agent = (
+                            DatabaseAgent.from_env()
+                            if selected_view == default_view
+                            else DatabaseAgent.from_env(view=selected_view)
+                        )
                     result = agent.ask(
                         question, history=history, on_progress=progress.write
                     )

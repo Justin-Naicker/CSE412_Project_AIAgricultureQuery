@@ -193,6 +193,32 @@ result = agent.ask(
 The UI retains eight exchanges and passes a bounded history. There is no durable
 conversation store, user account system, or shared multiuser memory.
 
+The **Model setup** panel supplies an optional session-specific `ModelSettings`
+override to `DatabaseAgent.from_env(..., model_settings=...)`. It keeps the same
+`ask()` result and four-tool contract. **Model provider** offers **DeepSeek API**,
+**Local Ollama** and **Other Responses API**. DeepSeek and Ollama have presets;
+other Responses-compatible endpoints require explicit configuration and their
+own compatibility validation. Applying settings changes only that Streamlit
+session. It does not mutate `os.environ`, edit `.env`, replace the project engine
+or alter the database reader connection. Model changes clear the conversation
+so a different provider does not inherit an earlier session's analysis silently.
+
+**Apply session settings** makes no API request. The panel's explicit
+**Run model + database test** uses the real `ask()` path and can
+incur provider charges. It is not an automatic background health poll or a loop
+of requests. Applying a configuration alone makes no API request. The UI reports
+safe status information instead of raw connection/provider exceptions.
+
+The completed model-onboarding revision passed **218 automated checks with no
+skips**, including the configured live database checks. Session tests cover
+unchanged deployment files/environment, two isolated browser sessions, hidden
+and cleared password input, exact-endpoint key retention, local key removal,
+reset behavior, verified test evidence and redacted failures. A real browser
+session applied DeepSeek settings and explicitly ran the model/database test;
+the actual four-tool query passed. No key was typed into or captured in the
+documentation screenshot: the password field remained empty while the existing
+private deployment key was retained for its matching endpoint.
+
 The return contract is:
 
 ```json
@@ -373,6 +399,17 @@ persist for the current browser session; private `.env`, `.runtime/` and generat
 `artifacts/` are excluded from Git. Optional diagnostics save non-reasoning CLI
 events locally and can contain questions/results; keep them private.
 
+Session model settings carry any API key in server-side Streamlit session memory.
+The password widget starts blank rather than exposing the deployment's existing
+key. Blank input can reuse a configured key only for the same endpoint; changing
+endpoint does not forward that credential automatically. Local Ollama settings
+drop cloud credentials. ModelSettings suppresses the key in its representation,
+but this is not an OS secret vault or a multiuser authentication boundary.
+Operators should configure keys before recording and collapse the panel.
+**Reset session settings** drops the override, key input, test status and chat,
+then returns to deployment settings; it does not delete an
+existing `.env` key or revoke it at the provider.
+
 ## 9. Setup and operations
 
 Follow the [User Guide startup steps](USER_GUIDE.md#2-start-the-application).
@@ -432,9 +469,18 @@ or a separately managed model service.
 
 ### Configuration reference
 
-Environment values take precedence over this checkout's `.env` (`override=False`).
-After editing configuration, restart the app; an already-set process environment
-can otherwise retain an older value.
+Environment values take precedence over this checkout's `.env`. The agent
+factory and page read these values without copying private deployment settings
+into `os.environ`. An explicit shell value can still override an edited `.env`;
+restart with the intended shell settings when changing persistent configuration.
+
+Within the browser, an applied session model override takes precedence over
+those model defaults until reset. Database and collection settings still come
+from the deployment configuration. The alternative terminal command
+`uv run python scripts/configure_deepseek.py` persists DeepSeek model settings
+in ignored `.env` with hidden key entry; unlike the page panel, it deliberately
+survives browser sessions. Neither path edits a personal `~/.codex` home or
+requires DeepSeek's global Codex configuration script.
 
 | Variable | Default / purpose |
 | --- | --- |
