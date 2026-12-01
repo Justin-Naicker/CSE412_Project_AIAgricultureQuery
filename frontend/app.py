@@ -112,8 +112,8 @@ def _render_result(result: dict[str, Any], view: str = "country_agricultural") -
         st.warning(str(warning))
     rows = result.get("data", [])
     if rows:
-        st.dataframe(rows, hide_index=True, width="stretch")
         _chart(rows)
+        st.dataframe(rows, hide_index=True, width="stretch")
         source = COLLECTIONS[view]["source"]
         for event in result.get("trace", []):
             if event.get("tool") == "execute_sql" and event.get("result", {}).get(
@@ -140,10 +140,7 @@ def _render_result(result: dict[str, Any], view: str = "country_agricultural") -
 
 def main() -> None:
     st.set_page_config(page_title="Agriculture Query", page_icon="🌱", layout="wide")
-    st.title("Agriculture Query")
-    st.write(
-        "Explore agricultural data in plain language. Compare countries, follow trends, and inspect the evidence."
-    )
+    st.html(Path(__file__).with_name("notebook.html"))
     # Load this checkout's configuration before selecting a collection.
     root = Path(os.environ.get("CODEX_DB_ROOT", Path.cwd())).expanduser().resolve()
     configuration = load_project_config(root)
@@ -196,9 +193,14 @@ def main() -> None:
 
     model_settings = render_model_setup(selected_view)
 
+    with st.container(key="notebook_intro"):
+        st.title("Agriculture Query", anchor=False)
+        st.write("Ask questions in natural language, compare reporting areas, and explore trends in real agricultural data.")
     if not st.session_state.turns:
-        st.subheader("Start with a question")
-        st.caption("Try an example, or write your own below.")
+        if selected_view != "normalized_agricultural":
+            with st.container(key="notebook_metrics"):
+                st.metric("Active collection", scope_title)
+        st.subheader("What would you like to explore?", anchor=False)
 
     samples = SAMPLES
     if selected_view == "normalized_agricultural":
@@ -240,13 +242,15 @@ def main() -> None:
             ),
         )
     sample_question = None
-    for column, (label, question) in zip(
-        st.columns(len(samples)), samples, strict=True
-    ):
-        if column.button(
-            label, help=question, disabled=st.session_state.busy, width="stretch"
+    with st.container(key="notebook_prompts"):
+        for column, (label, question), icon in zip(
+            st.columns(len(samples)), samples, ("⌕", "⇄", "↗", "≡"), strict=True
         ):
-            sample_question = question
+            with column:
+                st.markdown(f"**{icon}**")
+                if st.button(label, help=question, disabled=st.session_state.busy, width="stretch"):
+                    sample_question = question
+                st.caption(question)
 
     for turn in st.session_state.turns:
         with st.chat_message("user"):
