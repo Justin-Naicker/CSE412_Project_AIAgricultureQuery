@@ -308,6 +308,57 @@ def prose_event(text):
     )
 
 
+def test_prefixed_final_json_clarification_survives_an_unnecessary_failed_query(
+    monkeypatch, tmp_path
+):
+    final_object = {
+        "status": "needs_clarification",
+        "answer": "Which product, measurement and year should be compared?",
+        "result_id": "",
+    }
+    trace = evidence()[:2] + [
+        {
+            "tool": "execute_sql",
+            "arguments": {"query": "SELECT 1"},
+            "result": {"error": "Query must read the selected view."},
+        }
+    ]
+    prepare_fake_runtime(
+        monkeypatch,
+        tmp_path,
+        stdout=prose_event(
+            "Do not display this unverified preamble.\n" + json.dumps(final_object)
+        ),
+        audit_trace=trace,
+    )
+    result = agent.DatabaseAgent(tmp_path, "dbname=unused user=reader").ask(
+        "Compare India and Brazil"
+    )
+    assert result["status"] == "needs_clarification"
+    assert result["answer"] == final_object["answer"]
+    assert result["data"] == []
+
+
+def test_prefixed_final_json_cannot_bypass_result_verification(monkeypatch, tmp_path):
+    invented = {
+        "status": "ok",
+        "answer": "Unverified result",
+        "result_id": "invented",
+        "data": [{"value": 999}],
+    }
+    prepare_fake_runtime(
+        monkeypatch,
+        tmp_path,
+        stdout=prose_event("Explanation\n" + json.dumps(invented)),
+        audit_trace=evidence()[:2],
+    )
+    result = agent.DatabaseAgent(tmp_path, "dbname=unused user=reader").ask(
+        "Show production"
+    )
+    assert result["status"] == "error"
+    assert result["data"] == []
+
+
 def test_only_explicit_project_api_key_reaches_model_process(monkeypatch, tmp_path):
     monkeypatch.setenv("OPENAI_API_KEY", "personal-secret-marker")
     captures = prepare_fake_runtime(

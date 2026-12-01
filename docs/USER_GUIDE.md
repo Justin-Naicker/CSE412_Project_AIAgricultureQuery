@@ -105,6 +105,12 @@ a complete Windows deployment has not yet been verified.
 
 4. Run `uv run codex-db --ui` and open its printed URL.
 
+For recording without a large local model, follow [DeepSeek demo setup](DEEPSEEK_DEMO.md).
+The actual DeepSeek Responses API was verified with the existing project engine
+on macOS. Its hidden-input setup preserves the database reader configuration.
+Each recording machine still needs the database and project dependencies;
+sharing an API key does not share a database server.
+
 To enable the optional satellite collection, first follow its
 [snapshot import instructions](SATELLITE.md), then add this line to `.env` and
 restart the interface:

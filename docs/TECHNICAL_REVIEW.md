@@ -524,6 +524,14 @@ not establish a pristine single-run pass for every natural-language variant.
 
 ## 11. Review priorities and remaining limitations
 
+DeepSeek demo verification on December 1, 2026 separately exercised the existing
+Codex 0.172.0 Responses path with `deepseek-flash`: lookup, trend, ranking,
+comparison, satellite lookup, missing data and clarification. No transport bridge
+or tool/SQL permission change was necessary. One clarification format failure
+was repaired by decoding a complete JSON object on the final message line;
+preceding prose is discarded and the original grounding/status checks still
+apply. The live replay passed. See [DeepSeek demo evidence and setup](DEEPSEEK_DEMO.md).
+
 Teammates should review the following boundaries before extending or deploying:
 
 1. **Question meaning:** result ownership and units do not prove that generated
@@ -541,7 +549,8 @@ Teammates should review the following boundaries before extending or deploying:
    high-throughput multiuser service.
 4. **Platform/provider portability:** actual validation is macOS arm64,
    PostgreSQL 18.7, Ollama 0.40.18, and the named Qwen model. The model is large.
-   Linux, Windows, other physical machines and other providers are not verified.
+   Linux, Windows and other physical machines are not verified. DeepSeek has the
+   separate limited API verification above; other providers remain unverified.
    Windows-specific resolver/installer/environment/process-tree paths have
    automated coverage. Full Windows model-backed validation remains pending;
    native PostgreSQL TCP restore instructions avoid the Unix service helper.

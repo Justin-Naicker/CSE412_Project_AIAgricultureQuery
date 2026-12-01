@@ -328,7 +328,16 @@ class DatabaseAgent:
                 if text.startswith("```"):
                     text = text.split("\n", 1)[1].rsplit("```", 1)[0].strip()
                 try:
-                    final = json.loads(text)
+                    try:
+                        final = json.loads(text)
+                    except json.JSONDecodeError:
+                        # Some providers prefix the final single-line JSON object
+                        # with prose. Discard that prose; the same grounding/status
+                        # validation below still owns every accepted result.
+                        last_line = text.rsplit("\n", 1)[-1].strip()
+                        if last_line == text or not last_line.startswith("{"):
+                            raise
+                        final = json.loads(last_line)
                 except json.JSONDecodeError:
                     # A local provider may return prose despite the JSON instruction.
                     # Only the latest real execution, checked AFTER execution, can back it.

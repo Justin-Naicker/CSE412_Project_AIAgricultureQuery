@@ -3,6 +3,10 @@
 Documentation: [User Guide and grading mapping](docs/USER_GUIDE.md) |
 [Technical Review](docs/TECHNICAL_REVIEW.md).
 
+For recording on a teammate's computer without a large local model, see
+[DeepSeek demo setup](docs/DEEPSEEK_DEMO.md). Actual API/tool queries were verified
+on macOS; the database still needs to be installed on the recording machine.
+
 Ask natural-language questions about the team's real FAOSTAT database. The
 Streamlit interface displays answers, original result tables, units, trends when
 appropriate, and actual SQL/tool evidence. Full setup provides three collections:
