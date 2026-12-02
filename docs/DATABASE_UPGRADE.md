@@ -68,6 +68,21 @@ uv run python scripts/normalize_faostat.py
 uv run python scripts/satellite_import.py
 ```
 
+Normalization copies and verifies 4.2 million records and can take several
+minutes. Its installation-only statement timeout defaults to **1800 seconds
+(30 minutes per SQL statement)**, rather than the old 180-second limit that
+canceled the import on a tested Windows PC. This does not change the app's
+10-second read-query limit. On slower machines, use:
+
+```sh
+uv run python scripts/normalize_faostat.py --statement-timeout-seconds 3600
+```
+
+Stop if any import command fails; do not grant a missing view or switch the app
+to an incomplete database. A failed normalization transaction rolls back. Keep
+the restored database and rerun the normalizer; do not recreate it or restore
+the original dump over it. An identical completed import is also safe to rerun.
+
 The normalizer protects known existing demonstration/course database names. It
 uses a new `faostat` schema with country, region, country-region, item, crop,
 livestock, element and observation relations. The historical synthetic `public`
@@ -79,6 +94,12 @@ The two importers are repeatable: an identical repeat reports zero inserted
 facts rather than duplicating records. They refuse conflicting existing data.
 Source flags and missing QCL values remain preserved; query views omit missing
 numeric values instead of turning them into zero.
+
+Normalization also builds `public.normalized_agricultural_metadata`, a small
+materialized label catalogue with exact counts and year bounds from the global
+view. The app reads this catalogue instead of aggregating 2.95 million rows on
+each question. Catalogue construction uses the installation timeout; model
+queries retain their 10-second limit. It is refreshed on repeated normalization.
 
 Expected counts for this pinned snapshot:
 
@@ -109,6 +130,7 @@ read views to the existing restricted application reader:
 GRANT CONNECT ON DATABASE agriculture_app TO agricultural_agent;
 GRANT USAGE ON SCHEMA public TO agricultural_agent;
 GRANT SELECT ON public.normalized_agricultural,
+                public.normalized_agricultural_metadata,
                 public.satellite_agricultural,
                 public.country_agricultural TO agricultural_agent;
 ```
@@ -137,6 +159,64 @@ conversation. The original collection retains composite China; the normalized
 collection uses mainland and separate reporting areas. The satellite collection
 follows its own original FAO reporting definitions. Always name the collection
 when comparing results.
+
+### Repair an earlier Windows 180-second import failure
+
+If `agriculture_app` already contains the restored dump (and possibly satellite
+data), keep it. Update to the code containing the timeout fix. In PowerShell,
+set `CODEX_DB_ADMIN_DSN` privately to the administrator connection for
+**agriculture_app**, as in step 1. Then run:
+
+```powershell
+uv run python scripts/normalize_faostat.py --statement-timeout-seconds 3600
+if ($LASTEXITCODE -ne 0) { throw 'Normalization failed; stop here.' }
+Remove-Item Env:CODEX_DB_ADMIN_DSN
+$pgBin = 'C:\Program Files\PostgreSQL\18\bin'
+& "$pgBin\psql.exe" -h 127.0.0.1 -p 5432 -U postgres -W -d agriculture_app -v ON_ERROR_STOP=1 -c 'GRANT CONNECT ON DATABASE agriculture_app TO agricultural_agent; GRANT USAGE ON SCHEMA public TO agricultural_agent; GRANT SELECT ON public.normalized_agricultural, public.normalized_agricultural_metadata, public.country_agricultural TO agricultural_agent;'
+if ($LASTEXITCODE -ne 0) { throw 'Reader grants failed; stop here.' }
+& "$pgBin\psql.exe" -h 127.0.0.1 -p 5432 -U agricultural_agent -W -d agriculture_app -v ON_ERROR_STOP=1 -c 'SELECT count(*) AS global_rows, count(DISTINCT country) AS reporting_areas FROM public.normalized_agricultural;'
+if ($LASTEXITCODE -ne 0) { throw 'Reader verification failed; stop here.' }
+```
+
+Expected: **2,952,061 rows and 202 reporting areas**. Use the actual PostgreSQL
+path, port and role names if different. Grant/test the satellite view separately
+as above if it has not already been installed. In private `.env`, keep the
+reader password and model settings, change only the reader connection's database
+to `agriculture_app`, and set the collection variables shown above. Restart the
+app, select **Global reporting areas**, and try the top-ten wheat example.
+Leaving the reader connection on `agriculture_db` will still query the original
+six-country-only database even after the new import succeeds.
+
+### Repair Global search_metadata timeouts after a successful import
+
+If Global is installed but every label search times out, update the application
+code and build its small catalogue. Keep the current database and observations;
+this repair does not repeat the 4.2-million-row import. Set `CODEX_DB_ADMIN_DSN`
+privately to the owner/admin connection for the **same database used by the app**
+(normally `agriculture_app`), then run in PowerShell:
+
+```powershell
+uv run python scripts/refresh_metadata.py --statement-timeout-seconds 3600
+if ($LASTEXITCODE -ne 0) { throw 'Catalogue refresh failed; stop here.' }
+Remove-Item Env:CODEX_DB_ADMIN_DSN
+$pgBin = 'C:\Program Files\PostgreSQL\18\bin'
+& "$pgBin\psql.exe" -h 127.0.0.1 -p 5432 -U postgres -W -d agriculture_app -v ON_ERROR_STOP=1 -c 'GRANT SELECT ON public.normalized_agricultural_metadata TO agricultural_agent;'
+if ($LASTEXITCODE -ne 0) { throw 'Catalogue grant failed; stop here.' }
+& "$pgBin\psql.exe" -h 127.0.0.1 -p 5432 -U agricultural_agent -W -d agriculture_app -v ON_ERROR_STOP=1 -c 'SELECT records, first_year, last_year FROM public.normalized_agricultural_metadata WHERE grouping = 15;'
+if ($LASTEXITCODE -ne 0) { throw 'Reader verification failed; stop here.' }
+```
+
+Expected summary: **2,952,061 records, 1961-2024**. Use the actual port/database/
+reader role and PostgreSQL path if different. Restart the app and retry
+`Show maize yield in Kenya from 2018 through 2022, with year, value and unit.`
+Missing/unreadable catalogues now report this setup step instead of retrying a
+full scan. The metadata-first SQL gate remains enforced. The model cannot
+refresh the catalogue or access raw tables.
+
+The application uses a fixed, read-only snapshot. If an administrator later
+changes the global observations or labels, rerun the catalogue refresh before
+reopening the app. Refresh is transactional; on failure the previous catalogue
+is preserved. The same script works in a POSIX shell with its environment syntax.
 
 ## 4. Verify and package
 

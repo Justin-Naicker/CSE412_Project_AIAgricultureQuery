@@ -2,6 +2,12 @@
 
 Tested December 1, 2026 on Windows 11 (x64, 16 GB RAM), PostgreSQL 18.6, the DeepSeek model, commit `dd1f5ae`.
 
+Follow-up: the global import timeout in issue 1 is addressed in the normalizer
+by a configurable 1800-second installation statement limit. See the
+[existing-database repair steps](../DATABASE_UPGRADE.md#repair-an-earlier-windows-180-second-import-failure).
+The original Windows results below remain historical evidence; rerun the global
+import on that Windows PC before declaring this issue verified there.
+
 ## TL;DR
 
 **The app works on Windows.** You can install it, start it, and ask questions about the six-country data, and the answers come back correct with the right units, tables, charts and SQL evidence. The database can't be changed through the app.

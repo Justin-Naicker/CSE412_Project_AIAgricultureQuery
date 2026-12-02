@@ -203,6 +203,16 @@ returns **103,990,935 t**. These values refer to the supplied database snapshot.
 
 ![Actual global wheat ranking with aggregates excluded](images/app-global.jpg)
 
+If the six-country source works but Global does not, confirm that the
+[full database setup](DATABASE_UPGRADE.md) completed and the reader connection
+uses that upgraded database. The guide includes a repair for the earlier
+180-second Windows import timeout; no fresh restore is needed.
+
+If Global label searches repeatedly time out after import, the same guide's
+metadata repair section builds and grants a small label catalogue without
+reimporting observations. Keep the 10-second app query limit, restart the app,
+and retry the question after the owner completes that step.
+
 The normalized collection ranks current reporting areas. For wheat production
 in 2021, China, mainland is first at **136,946,000 t**; the composite China total
 and geographic aggregates are excluded.

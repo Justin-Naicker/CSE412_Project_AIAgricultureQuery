@@ -41,6 +41,8 @@ def test_selected_view_is_the_only_permitted_physical_relation(view):
         validate_sql(
             f"SELECT a.value FROM {view} a JOIN satellite_observation b ON true", view
         )
+    with pytest.raises(UnsafeSQL):
+        validate_sql("SELECT * FROM normalized_agricultural_metadata", view)
 
 
 def test_satellite_schema_discloses_real_metric_and_source():
@@ -119,6 +121,11 @@ def test_live_normalized_reader_has_global_scope_without_base_table_access():
     assert {"hemisphere", "region", "item_type", "source_flag"}.issubset(
         schema["columns"]
     )
+    metadata = tools.search_metadata("Kenya maize yield")
+    assert metadata["records"] == 2952061
+    assert metadata["year_range"] == [1961, 2024]
+    assert any(row["name"] == "Kenya" for row in metadata["matches"]["countries"])
+    assert any(row["name"] == "Maize (corn)" for row in metadata["matches"]["products"])
     result = tools.execute_sql(
         "SELECT country,year,value,unit FROM normalized_agricultural WHERE product='Wheat' AND measurement='Production' AND unit='t' AND year=2021 ORDER BY value DESC,country LIMIT 10"
     )
@@ -136,6 +143,7 @@ def test_live_normalized_reader_has_global_scope_without_base_table_access():
         "SELECT * FROM public.faostat_s LIMIT 1",
         "SELECT * FROM faostat.observation LIMIT 1",
         "UPDATE faostat.observation SET value=0 WHERE false",
+        "REFRESH MATERIALIZED VIEW public.normalized_agricultural_metadata",
     ):
         with psycopg.connect(dsn) as connection, pytest.raises(psycopg.Error) as exc:
             connection.execute(query)

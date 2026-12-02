@@ -20,6 +20,7 @@ from psycopg.types.json import Jsonb
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_GEOGRAPHY = ROOT / "database/area_geography.csv"
+DEFAULT_STATEMENT_TIMEOUT_SECONDS = 1800
 PROTECTED_DATABASES = {
     "agriculture_db",
     "smterpro",
@@ -264,7 +265,23 @@ def assert_parity(connection, expected_rows: int) -> dict:
     return counts
 
 
-def normalize(connection, registry: bytes) -> dict:
+def statement_timeout_seconds(value: str | int) -> int:
+    try:
+        seconds = int(value)
+    except (ValueError, TypeError):
+        raise ValueError("Import statement timeout must be 1-86400 seconds.") from None
+    if str(seconds) != str(value) or not 1 <= seconds <= 86400:
+        raise ValueError("Import statement timeout must be 1-86400 seconds.")
+    return seconds
+
+
+def normalize(
+    connection,
+    registry: bytes,
+    *,
+    timeout_seconds: int = DEFAULT_STATEMENT_TIMEOUT_SECONDS,
+) -> dict:
+    timeout_seconds = statement_timeout_seconds(timeout_seconds)
     rows = geography_rows(registry)
     registry_hash = hashlib.sha256(registry).hexdigest()
     provenance = json.loads(
@@ -280,7 +297,12 @@ def normalize(connection, registry: bytes) -> dict:
             raise ValueError(
                 "Use a NEW project database; the existing demo/course databases are protected."
             )
-        connection.execute("SET LOCAL statement_timeout = '180s'")
+        # Installation copies 4.2M rows; this is separate from the reader's 10s limit.
+        # Transaction-local configuration restores the previous limit on commit/rollback.
+        connection.execute(
+            "SELECT set_config('statement_timeout', %s, true)",
+            (f"{timeout_seconds}s",),
+        )
         connection.execute("SET LOCAL lock_timeout = '5s'")
         connection.execute("SET LOCAL work_mem = '64MB'")
         connection.execute("SELECT pg_advisory_xact_lock(412, 20261129)")
@@ -308,6 +330,9 @@ def normalize(connection, registry: bytes) -> dict:
                     "Source count or reviewed geography changed; review a new migration instead."
                 )
             counts = assert_parity(connection, source_rows)
+            connection.execute(
+                (ROOT / "database/normalized_metadata.sql").read_text(encoding="utf-8")
+            )
             return {
                 "inserted": 0,
                 "source_rows": source_rows,
@@ -376,6 +401,9 @@ def normalize(connection, registry: bytes) -> dict:
             connection.execute(f"ANALYZE faostat.{relation}")
         counts = assert_parity(connection, source_rows)
         connection.execute(
+            (ROOT / "database/normalized_metadata.sql").read_text(encoding="utf-8")
+        )
+        connection.execute(
             "INSERT INTO faostat.import_manifest(dataset_id,source_rows,geography_sha256,geography_provenance) VALUES ('team-qcl-snapshot',%s,%s,%s)",
             (source_rows, registry_hash, Jsonb(provenance)),
         )
@@ -391,6 +419,12 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--dsn-env", default="CODEX_DB_ADMIN_DSN")
     parser.add_argument("--geography", type=Path, default=DEFAULT_GEOGRAPHY)
+    parser.add_argument(
+        "--statement-timeout-seconds",
+        type=statement_timeout_seconds,
+        default=DEFAULT_STATEMENT_TIMEOUT_SECONDS,
+        help="per-statement installation limit, 1-86400 seconds (default: 1800); not the app query limit",
+    )
     args = parser.parse_args()
     dsn = os.environ.get(args.dsn_env)
     if not dsn:
@@ -399,8 +433,22 @@ def main() -> None:
         )
     try:
         registry = args.geography.read_bytes()
-        with psycopg.connect(dsn) as connection:
-            result = normalize(connection, registry)
+        print(
+            "Normalizing and checking 4.2M source records; this can take several minutes. "
+            f"Import statement limit: {args.statement_timeout_seconds}s.",
+            flush=True,
+        )
+        with psycopg.connect(dsn, connect_timeout=5) as connection:
+            result = normalize(
+                connection, registry, timeout_seconds=args.statement_timeout_seconds
+            )
+    except psycopg.errors.QueryCanceled:
+        parser.error(
+            "Normalization was canceled or exceeded the installation statement limit. "
+            "This attempt was rolled back. Keep the restored database and rerun with "
+            "--statement-timeout-seconds 3600 if the limit was reached. "
+            "Do not recreate or restore over the database. The app query limit is unchanged."
+        )
     except (OSError, ValueError, psycopg.Error) as exc:
         # Do not print DSNs or provider/connection diagnostics that could include credentials.
         if isinstance(exc, ValueError):
@@ -411,7 +459,8 @@ def main() -> None:
     print(json.dumps(result, indent=2))
     print("Original public Phase2 tables, QCL views and satellite data were preserved.")
     print(
-        "Grant only SELECT on public.normalized_agricultural to the app reader separately."
+        "Grant only SELECT on public.normalized_agricultural and "
+        "public.normalized_agricultural_metadata to the app reader separately."
     )
 
 
