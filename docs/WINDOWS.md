@@ -56,6 +56,13 @@ PowerShell. A nonstandard npm layout without `npm-cli.js` next to `npm.cmd` or
 
 ## 3. Restore a fresh database
 
+The commands in this section restore the **original six-country database**.
+For Global reporting areas and Satellite land cover, follow
+[full database setup](DATABASE_UPGRADE.md) instead, including normalization,
+reader grants and the final reader connection's database name. If an earlier
+global import hit the 180-second limit, use that guide's repair section; keep
+the existing restored `agriculture_app` database.
+
 Do not use `scripts/setup_database.py` on Windows; that helper manages Unix
 sockets and services. Use PostgreSQL's native tools instead. Replace the binary
 directory if your PostgreSQL installation differs:
