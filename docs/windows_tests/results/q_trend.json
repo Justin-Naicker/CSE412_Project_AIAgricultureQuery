@@ -1,0 +1,48 @@
+﻿{
+  "question": "Show maize yield in Kenya from 2018 to 2022, with a value for each year.",
+  "seconds": 25.4,
+  "status": "ok",
+  "answer": "Kenya's maize (corn) yield (FAOSTAT, t/ha) for 2018โ€“2022: 2018 = 1.7656, 2019 = 1.56, 2020 = 1.7741, 2021 = 1.5238, 2022 = 1.4583 โ€” all five years present, no gaps.",
+  "rows": [
+    {
+      "country": "Kenya",
+      "product": "Maize (corn)",
+      "measurement": "Yield",
+      "year": 2018,
+      "value": 1.7656,
+      "unit": "t/ha"
+    },
+    {
+      "country": "Kenya",
+      "product": "Maize (corn)",
+      "measurement": "Yield",
+      "year": 2019,
+      "value": 1.56,
+      "unit": "t/ha"
+    },
+    {
+      "country": "Kenya",
+      "product": "Maize (corn)",
+      "measurement": "Yield",
+      "year": 2020,
+      "value": 1.7741,
+      "unit": "t/ha"
+    },
+    {
+      "country": "Kenya",
+      "product": "Maize (corn)",
+      "measurement": "Yield",
+      "year": 2021,
+      "value": 1.5238,
+      "unit": "t/ha"
+    },
+    {
+      "country": "Kenya",
+      "product": "Maize (corn)",
+      "measurement": "Yield",
+      "year": 2022,
+      "value": 1.4583,
+      "unit": "t/ha"
+    }
+  ]
+}

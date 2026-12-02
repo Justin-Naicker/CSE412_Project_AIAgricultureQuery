@@ -1,0 +1,31 @@
+﻿> createdb agriculture_app
+> pg_restore original dump
+pg_restore exit=0
+> uv run python scripts/build_geography.py --check-only
+{"rows": 244, "canonical_reporting_areas": 202, "hemispheres": {"Northern": 152, "Southern": 39, "Both": 11}, "sha256": "41301c16d2c01b552bdc3676792af79b793e48844afae041cc433f91d8b72678"}
+exit=0 after 0s
+> uv run python scripts/normalize_faostat.py
+uv.exe : usage: normalize_faostat.py [-h] [--dsn-env DSN_ENV] [--geography GEOGRAPHY]
+At D:\CSE412\CSE412_Project_AIAgricultureQuery\docs\windows_tests\run_windows_tests.ps1:100 char:21
++                     & $Uv run python @($step -split ' ')
++                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (usage: normaliz...aphy GEOGRAPHY]:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+normalize_faostat.py: error: QueryCanceled: normalization did not complete; inspect local database configuration.
+exit=2 after 231s
+> uv run python scripts/satellite_import.py
+Satellite import complete: 8 inserted, 8 verified rows available.
+Grant the application reader SELECT on public.satellite_agricultural separately.
+exit=0 after 1s
+> grants for agricultural_agent
+GRANT
+GRANT
+psql.exe : ERROR:  relation "public.normalized_agricultural" does not exist
+At D:\CSE412\CSE412_Project_AIAgricultureQuery\docs\windows_tests\run_windows_tests.ps1:106 char:13
++             & "$PgBin\psql.exe" -h 127.0.0.1 -U postgres -d agricultu ...
++             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (ERROR:  relatio... does not exist:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+

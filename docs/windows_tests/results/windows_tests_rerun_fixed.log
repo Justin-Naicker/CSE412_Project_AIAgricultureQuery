@@ -1,0 +1,11 @@
+﻿============================= test session starts =============================
+platform win32 -- Python 3.13.7, pytest-9.2.0, pluggy-1.7.0 -- D:\CSE412\CSE412_Project_AIAgricultureQuery\.venv\Scripts\python.exe
+rootdir: D:\CSE412\CSE412_Project_AIAgricultureQuery
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 2 items
+
+docs/windows_tests/tests/test_1_setup_and_database.py::test_codex_engine_installed PASSED [ 50%]
+docs/windows_tests/tests/test_3_web_page.py::test_api_key_never_shown_on_page PASSED [100%]
+
+============================== 2 passed in 5.04s ==============================

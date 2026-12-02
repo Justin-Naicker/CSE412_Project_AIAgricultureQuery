@@ -1,0 +1,24 @@
+﻿{
+  "question": "Compare wheat production in India and China in 2022.",
+  "seconds": 25.8,
+  "status": "ok",
+  "answer": "In 2022, China produced more wheat than India. China: 137,726,000 t; India: 107,742,070 t (FAOSTAT Production, unit t; snapshot scope China and India). China's output was about 27.8% higher than India's.",
+  "rows": [
+    {
+      "country": "China",
+      "product": "Wheat",
+      "measurement": "Production",
+      "year": 2022,
+      "value": 137726000,
+      "unit": "t"
+    },
+    {
+      "country": "India",
+      "product": "Wheat",
+      "measurement": "Production",
+      "year": 2022,
+      "value": 107742070,
+      "unit": "t"
+    }
+  ]
+}

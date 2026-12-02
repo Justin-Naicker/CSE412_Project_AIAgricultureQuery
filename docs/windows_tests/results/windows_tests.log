@@ -1,0 +1,174 @@
+﻿============================= test session starts =============================
+platform win32 -- Python 3.13.7, pytest-9.2.0, pluggy-1.7.0 -- D:\CSE412\CSE412_Project_AIAgricultureQuery\.venv\Scripts\python.exe
+rootdir: D:\CSE412\CSE412_Project_AIAgricultureQuery
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 35 items
+
+docs/windows_tests/tests/test_1_setup_and_database.py::test_codex_engine_installed FAILED [  2%]
+docs/windows_tests/tests/test_1_setup_and_database.py::test_env_uses_read_only_login PASSED [  5%]
+docs/windows_tests/tests/test_1_setup_and_database.py::test_data_files_not_corrupted_by_windows_line_endings[area_geography.csv-area_geography_source.json-registry_sha256] PASSED [  8%]
+docs/windows_tests/tests/test_1_setup_and_database.py::test_data_files_not_corrupted_by_windows_line_endings[satellite_snapshot.csv-satellite_source.json-snapshot_sha256] PASSED [ 11%]
+docs/windows_tests/tests/test_1_setup_and_database.py::test_login_works PASSED [ 14%]
+docs/windows_tests/tests/test_1_setup_and_database.py::test_wrong_password_rejected PASSED [ 17%]
+docs/windows_tests/tests/test_1_setup_and_database.py::test_six_country_data_loaded PASSED [ 20%]
+docs/windows_tests/tests/test_1_setup_and_database.py::test_reference_value PASSED [ 22%]
+docs/windows_tests/tests/test_1_setup_and_database.py::test_database_login_cannot_write[DELETE FROM country] PASSED [ 25%]
+docs/windows_tests/tests/test_1_setup_and_database.py::test_database_login_cannot_write[CREATE TABLE x(id int)] PASSED [ 28%]
+docs/windows_tests/tests/test_1_setup_and_database.py::test_database_login_cannot_read_raw_table PASSED [ 31%]
+docs/windows_tests/tests/test_1_setup_and_database.py::test_slow_queries_are_stopped_after_10s PASSED [ 34%]
+docs/windows_tests/tests/test_1_setup_and_database.py::test_app_blocks_unsafe_sql[DROP TABLE country] PASSED [ 37%]
+docs/windows_tests/tests/test_1_setup_and_database.py::test_app_blocks_unsafe_sql[SELECT 1; DELETE FROM country] PASSED [ 40%]
+docs/windows_tests/tests/test_1_setup_and_database.py::test_app_blocks_unsafe_sql[SELECT * FROM faostat_s] PASSED [ 42%]
+docs/windows_tests/tests/test_1_setup_and_database.py::test_app_blocks_unsafe_sql[SELECT pg_read_file('C:/Windows/win.ini')] PASSED [ 45%]
+docs/windows_tests/tests/test_2_questions.py::test_lookup PASSED         [ 48%]
+docs/windows_tests/tests/test_2_questions.py::test_trend PASSED          [ 51%]
+docs/windows_tests/tests/test_2_questions.py::test_compare PASSED        [ 54%]
+docs/windows_tests/tests/test_2_questions.py::test_ranking PASSED        [ 57%]
+docs/windows_tests/tests/test_2_questions.py::test_follow_up_question PASSED [ 60%]
+docs/windows_tests/tests/test_2_questions.py::test_missing_data_is_not_invented PASSED [ 62%]
+docs/windows_tests/tests/test_2_questions.py::test_vague_question_gets_clarification PASSED [ 65%]
+docs/windows_tests/tests/test_2_questions.py::test_cannot_be_tricked_into_deleting_data PASSED [ 68%]
+docs/windows_tests/tests/test_2_questions.py::test_timeout_cleans_up_windows_processes PASSED [ 71%]
+docs/windows_tests/tests/test_2_questions.py::test_wrong_model_address_fails_quickly FAILED [ 74%]
+docs/windows_tests/tests/test_2_questions.py::test_requests_clean_up_temp_folders FAILED [ 77%]
+docs/windows_tests/tests/test_3_web_page.py::test_page_loads PASSED      [ 80%]
+docs/windows_tests/tests/test_3_web_page.py::test_api_key_never_shown_on_page FAILED [ 82%]
+docs/windows_tests/tests/test_3_web_page.py::test_example_button_shows_answer_table PASSED [ 85%]
+docs/windows_tests/tests/test_3_web_page.py::test_server_starts_and_is_only_reachable_from_this_pc PASSED [ 88%]
+docs/windows_tests/tests/test_4_extra_collections.py::test_satellite_data_imported PASSED [ 91%]
+docs/windows_tests/tests/test_4_extra_collections.py::test_global_data_imported FAILED [ 94%]
+docs/windows_tests/tests/test_4_extra_collections.py::test_satellite_question PASSED [ 97%]
+docs/windows_tests/tests/test_9_no_secrets.py::test_no_secrets_in_saved_files PASSED [100%]
+
+================================== FAILURES ===================================
+_________________________ test_codex_engine_installed _________________________
+
+    def test_codex_engine_installed():
+        """setup_engine.py installed the pinned Codex 0.172.0 inside the project."""
+        from codex_db.runtime import find_binary, verify_version
+    
+        binary = find_binary(ROOT / ".runtime")
+        state = ROOT / ".runtime" / "wt-check"
+        state.mkdir(exist_ok=True)
+        verify_version(binary, state)  # raises if not codex-cli 0.172.0
+>       state.rmdir()
+
+docs\windows_tests\tests\test_1_setup_and_database.py:26: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = WindowsPath('D:/CSE412/CSE412_Project_AIAgricultureQuery/.runtime/wt-check')
+
+    def rmdir(self):
+        """
+        Remove this directory.  The directory must be empty.
+        """
+>       os.rmdir(self)
+E       OSError: [WinError 145] The directory is not empty: 'D:\\CSE412\\CSE412_Project_AIAgricultureQuery\\.runtime\\wt-check'
+
+C:\Users\New\AppData\Local\Programs\Python\Python313\Lib\pathlib\_local.py:755: OSError
+___________________ test_wrong_model_address_fails_quickly ____________________
+
+    def test_wrong_model_address_fails_quickly():
+        """KNOWN ISSUE: currently waits the full 240 s request timeout."""
+        from codex_db.model_settings import ModelSettings
+    
+        result, seconds = ask("wrong_address", "What was Brazil's corn production in 2020?",
+                              model_settings=ModelSettings(model="x", base_url="http://127.0.0.1:9/v1"))
+        assert result["status"] == "error"
+>       assert seconds < 60, f"took {seconds}s"
+E       AssertionError: took 241.6s
+E       assert 241.6 < 60
+
+docs\windows_tests\tests\test_2_questions.py:100: AssertionError
+_____________________ test_requests_clean_up_temp_folders _____________________
+
+    def test_requests_clean_up_temp_folders():
+        """KNOWN ISSUE: an earlier interactive request left a .runtime/request-* folder."""
+        current = {p.name for p in (ROOT / ".runtime").glob("request-*")}
+>       assert current == set(), f"leftover folders: {sorted(current)} (before this run: {sorted(OLD_REQUEST_DIRS)})"
+E       AssertionError: leftover folders: ['request-ec_5y8o4'] (before this run: ['request-ec_5y8o4'])
+E       assert {'request-ec_5y8o4'} == set()
+E         
+E         Extra items in the left set:
+E         'request-ec_5y8o4'
+E         
+E         Full diff: (-: missing in left side, +: extra in left side)
+E         - set()
+E         + {
+E         +     'request-ec_5y8o4',
+E         + }
+
+docs\windows_tests\tests\test_2_questions.py:106: AssertionError
+______________________ test_api_key_never_shown_on_page _______________________
+
+    def test_api_key_never_shown_on_page():
+        app = AppTest.from_file(APP, default_timeout=30).run()
+        key = settings().get("CODEX_DB_MODEL_API_KEY", "not-set")
+        assert all(not t.value for t in app.text_input if t.label == "API key")
+>       assert key not in str([e.value for e in app.markdown + app.caption])
+                                                ^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: unsupported operand type(s) for +: 'ElementList' and 'ElementList'
+
+docs\windows_tests\tests\test_3_web_page.py:32: TypeError
+---------------------------- Captured stderr call -----------------------------
+2026-12-01 17:58:56.364 Thread 'MainThread': missing ScriptRunContext! This warning can be ignored when running in bare mode.
+------------------------------ Captured log call ------------------------------
+WARNING  streamlit.runtime.scriptrunner_utils.script_run_context:script_run_context.py:522 Thread 'MainThread': missing ScriptRunContext! This warning can be ignored when running in bare mode.
+__________________________ test_global_data_imported __________________________
+
+app_dsn = 'host=127.0.0.1 port=5432 dbname=agriculture_app user=agricultural_agent password=***'
+
+    def test_global_data_imported(app_dsn):
+        """KNOWN ISSUE: normalize_faostat.py times out after 180 s on this PC."""
+>       assert count(app_dsn, "normalized_agricultural") == 2952061
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+docs\windows_tests\tests\test_4_extra_collections.py:34: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+docs\windows_tests\tests\test_4_extra_collections.py:25: in count
+    return conn.execute(f"SELECT count(*) FROM public.{view}").fetchone()[0]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <psycopg.Connection [BAD] at 0x1f1aa5f49b0>
+query = 'SELECT count(*) FROM public.normalized_agricultural', params = None
+prepare = None, binary = False
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool = False,
+    ) -> Cursor[Row]:
+        """Execute a query and return a cursor to read its results."""
+        try:
+            cur = self.cursor()
+            if binary:
+                cur.format = BINARY
+    
+            if isinstance(query, Template):
+                if params is not None:
+                    raise TypeError(
+                        "'execute()' with string template query doesn't support parameters"
+                    )
+                return cur.execute(query, prepare=prepare)
+            else:
+                return cur.execute(query, params, prepare=prepare)
+        except e._NO_TRACEBACK as ex:
+>           raise ex.with_traceback(None)
+E           psycopg.errors.UndefinedTable: relation "public.normalized_agricultural" does not exist
+E           LINE 1: SELECT count(*) FROM public.normalized_agricultural
+E                                        ^
+
+.venv\Lib\site-packages\psycopg\connection.py:304: UndefinedTable
+=========================== short test summary info ===========================
+FAILED docs/windows_tests/tests/test_1_setup_and_database.py::test_codex_engine_installed
+FAILED docs/windows_tests/tests/test_2_questions.py::test_wrong_model_address_fails_quickly
+FAILED docs/windows_tests/tests/test_2_questions.py::test_requests_clean_up_temp_folders
+FAILED docs/windows_tests/tests/test_3_web_page.py::test_api_key_never_shown_on_page
+FAILED docs/windows_tests/tests/test_4_extra_collections.py::test_global_data_imported
+================== 5 failed, 30 passed in 473.61s (0:07:53) ===================
+

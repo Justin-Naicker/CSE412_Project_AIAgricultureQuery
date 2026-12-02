@@ -1,0 +1,16 @@
+﻿{
+  "question": "And in 2021?",
+  "seconds": 23.5,
+  "status": "ok",
+  "answer": "Brazil's Maize (corn) production in 2021 was 88,272,116 t (FAOSTAT, Production).",
+  "rows": [
+    {
+      "country": "Brazil",
+      "product": "Maize (corn)",
+      "measurement": "Production",
+      "year": 2021,
+      "value": 88272116,
+      "unit": "t"
+    }
+  ]
+}

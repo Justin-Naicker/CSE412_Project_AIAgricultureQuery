@@ -1,0 +1,16 @@
+﻿{
+  "question": "What was Brazil's corn production in 2020? Include the unit.",
+  "seconds": 22.8,
+  "status": "ok",
+  "answer": "Brazil's Maize (corn) production in 2020 was 103,990,935 t (metric tonnes), per the FAOSTAT Crops and Livestock Products snapshot.",
+  "rows": [
+    {
+      "country": "Brazil",
+      "product": "Maize (corn)",
+      "measurement": "Production",
+      "year": 2020,
+      "value": 103990935,
+      "unit": "t"
+    }
+  ]
+}

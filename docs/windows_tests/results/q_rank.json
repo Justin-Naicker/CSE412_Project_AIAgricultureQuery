@@ -1,0 +1,56 @@
+﻿{
+  "question": "Rank the six supported countries by wheat production in 2022, highest first.",
+  "seconds": 25.2,
+  "status": "ok",
+  "answer": "2022 wheat production (FAOSTAT, tonnes) across the six supported countries, highest first: China 137,726,000 t; India 107,742,070 t; Canada 34,872,782 t; Argentina 12,555,860 t; Brazil 10,343,182 t; Kenya 368,696 t.",
+  "rows": [
+    {
+      "country": "China",
+      "product": "Wheat",
+      "measurement": "Production",
+      "year": 2022,
+      "value": 137726000,
+      "unit": "t"
+    },
+    {
+      "country": "India",
+      "product": "Wheat",
+      "measurement": "Production",
+      "year": 2022,
+      "value": 107742070,
+      "unit": "t"
+    },
+    {
+      "country": "Canada",
+      "product": "Wheat",
+      "measurement": "Production",
+      "year": 2022,
+      "value": 34872782,
+      "unit": "t"
+    },
+    {
+      "country": "Argentina",
+      "product": "Wheat",
+      "measurement": "Production",
+      "year": 2022,
+      "value": 12555860,
+      "unit": "t"
+    },
+    {
+      "country": "Brazil",
+      "product": "Wheat",
+      "measurement": "Production",
+      "year": 2022,
+      "value": 10343182,
+      "unit": "t"
+    },
+    {
+      "country": "Kenya",
+      "product": "Wheat",
+      "measurement": "Production",
+      "year": 2022,
+      "value": 368696,
+      "unit": "t"
+    }
+  ]
+}
