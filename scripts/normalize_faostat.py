@@ -330,6 +330,9 @@ def normalize(
                     "Source count or reviewed geography changed; review a new migration instead."
                 )
             counts = assert_parity(connection, source_rows)
+            connection.execute(
+                (ROOT / "database/normalized_metadata.sql").read_text(encoding="utf-8")
+            )
             return {
                 "inserted": 0,
                 "source_rows": source_rows,
@@ -398,6 +401,9 @@ def normalize(
             connection.execute(f"ANALYZE faostat.{relation}")
         counts = assert_parity(connection, source_rows)
         connection.execute(
+            (ROOT / "database/normalized_metadata.sql").read_text(encoding="utf-8")
+        )
+        connection.execute(
             "INSERT INTO faostat.import_manifest(dataset_id,source_rows,geography_sha256,geography_provenance) VALUES ('team-qcl-snapshot',%s,%s,%s)",
             (source_rows, registry_hash, Jsonb(provenance)),
         )
@@ -453,7 +459,8 @@ def main() -> None:
     print(json.dumps(result, indent=2))
     print("Original public Phase2 tables, QCL views and satellite data were preserved.")
     print(
-        "Grant only SELECT on public.normalized_agricultural to the app reader separately."
+        "Grant only SELECT on public.normalized_agricultural and "
+        "public.normalized_agricultural_metadata to the app reader separately."
     )
 
 

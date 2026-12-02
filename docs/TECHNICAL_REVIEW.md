@@ -168,7 +168,8 @@ because their classifications and measurement meaning differ from QCL products.
 
 The original reader grants cover `agricultural_data`, `country_agricultural`, and
 the duplicate `country_agricultural_data` view. Full setup additionally grants
-the normalized and satellite views. The app's SQL allowlist recognizes
+the normalized and satellite views plus read access to the small global metadata
+catalogue. The reader cannot refresh it. The app's SQL allowlist recognizes
 `country_agricultural`, `agricultural_data`, `normalized_agricultural`, and
 `satellite_agricultural`, and permits only the selected view in each query.
 Richer legacy `faostat_*observations` views and raw tables
@@ -273,10 +274,21 @@ full SQL type-OID contract; types are established by the supplied view DDL.
 ### `search_metadata(keywords: str)`
 
 Accepts up to 1,000 characters. It discovers actual country/product/measurement/
-unit labels, record counts and year bounds through the selected view. Grouping
-sets make one initial catalogue scan; results are cached only in this
-`DatabaseTools` instance. Since the server is request-local, this cache is not
-shared across questions.
+unit labels, record counts and year bounds. Global reads the small
+`public.normalized_agricultural_metadata` materialized catalogue, built with
+grouping sets from the selected global view during normalization. Existing
+installations can build it with `scripts/refresh_metadata.py` and grant SELECT
+to the reader. This avoids aggregating 2.95 million joined rows on every request,
+which exceeded the 10-second limit on a teammate's machine. Missing, unpopulated
+or unreadable catalogues give an actionable setup error; the tool does not fall
+back to that expensive scan or bypass metadata-first SQL gating.
+
+Small and legacy collections still scan their selected view. All collections
+cache metadata only in the request-local `DatabaseTools` instance. Administrative
+data changes require a catalogue refresh before reopening the app; the fixed
+snapshot is read-only through this application. The catalogue contains labels,
+counts and year bounds, not raw observations. Model-generated SQL remains limited
+to the selected data view and cannot read or refresh the metadata relation.
 
 Matching is token/substring based, with small alias suggestions including
 corn -> maize and cows -> cattle. Each returned dimension is capped at 30 labels;
@@ -589,9 +601,10 @@ Teammates should review the following boundaries before extending or deploying:
    neither physical hemispheric production allocation nor forecasting is supplied. See
    [proposal query coverage](QUERY_COVERAGE.md); source-reference success alone
    does not demonstrate agent success.
-3. **Performance:** request-local metadata is rescanned for each question; raw
-   regex/cast views can be expensive. Measure before adding indexes, a shared cache
-   or materialized views. The current UI is for a local demonstration, not a
+3. **Performance:** global label lookup uses the installation-time materialized
+   catalogue. Legacy regex/cast collections still scan their selected view and
+   can be expensive on slow hosts. Administrative global-data changes require
+   refreshing the catalogue. The UI is for a local demonstration, not a
    high-throughput multiuser service.
 4. **Platform/provider portability:** actual validation is macOS arm64,
    PostgreSQL 18.7, Ollama 0.40.18, and the named Qwen model. The model is large.

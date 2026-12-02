@@ -124,6 +124,71 @@ def test_json_numbers_are_finite():
     assert _json_value(decimal.Decimal("12.00")) == 12
 
 
+def test_global_metadata_reads_small_catalogue_and_preserves_matching_and_cache():
+    rows = []
+    for grouping, field, name in (
+        (7, "country", "Kenya"),
+        (11, "product", "Maize (corn)"),
+        (13, "measurement", "Yield"),
+        (14, "unit", "t/ha"),
+        (15, None, None),
+    ):
+        row = dict.fromkeys(("country", "product", "measurement", "unit"))
+        row.update(first_year=1961, last_year=2024, records=100, grouping=grouping)
+        if field:
+            row[field] = name
+        rows.append(row)
+    cursor = FakeCursor(rows)
+    calls = []
+    tools = DatabaseTools("unused", view="normalized_agricultural")
+
+    @contextmanager
+    def connection():
+        calls.append(True)
+        yield SimpleNamespace(cursor=lambda **kwargs: cursor)
+
+    tools._connection = connection
+    result = tools.search_metadata("Kenya corn yield")
+    assert result["year_range"] == [1961, 2024]
+    assert result["records"] == 100
+    assert result["matches"]["products"][0]["name"] == "Maize (corn)"
+    assert "FROM public.normalized_agricultural_metadata" in cursor.query
+    assert "GROUP BY" not in cursor.query
+    assert "LIMIT 2001" in cursor.query
+    assert tools.search_metadata("maize") == tools.search_metadata("corn")
+    assert len(calls) == 1
+
+
+@pytest.mark.parametrize(
+    "failure",
+    [
+        psycopg.errors.UndefinedTable,
+        psycopg.errors.InsufficientPrivilege,
+        psycopg.errors.ObjectNotInPrerequisiteState,
+    ],
+)
+def test_global_metadata_setup_error_is_actionable_without_slow_fallback(failure):
+    calls = []
+
+    class MissingCatalogue(FakeCursor):
+        def execute(self, query):
+            calls.append(query)
+            raise failure("private connection diagnostic")
+
+    tools = DatabaseTools("unused", view="normalized_agricultural")
+
+    @contextmanager
+    def connection():
+        yield SimpleNamespace(cursor=lambda **kwargs: MissingCatalogue([]))
+
+    tools._connection = connection
+    result = tools.search_metadata("Kenya maize yield")
+    assert "scripts/refresh_metadata.py" in result["error"]
+    assert "private connection diagnostic" not in result["error"]
+    assert len(calls) == 1
+    assert tools._metadata is None
+
+
 @pytest.mark.live
 def test_real_reader_schema_query_and_verification():
     dsn = os.environ.get("CODEX_DB_TEST_DSN")

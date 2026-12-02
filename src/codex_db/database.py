@@ -28,6 +28,10 @@ COLUMNS = {
 }
 
 
+class MetadataSetupRequired(ValueError):
+    """Safe, actionable setup diagnostics without private connection details."""
+
+
 def _json_value(value: Any) -> Any:
     if isinstance(value, decimal.Decimal):
         if not value.is_finite():
@@ -84,7 +88,7 @@ class DatabaseTools:
 
     @staticmethod
     def _error(exc: Exception) -> str:
-        if isinstance(exc, (UnsafeSQL, PermissionError)):
+        if isinstance(exc, (UnsafeSQL, PermissionError, MetadataSetupRequired)):
             return str(exc)
         if isinstance(exc, psycopg.errors.QueryCanceled):
             return "Database query exceeded its time limit. Narrow the requested data."
@@ -128,8 +132,9 @@ class DatabaseTools:
     def _load_metadata(self) -> dict:
         if self._metadata is not None:
             return self._metadata
-        # Grouping sets scan the selected view once, rather than four DISTINCT
-        # scans. Each dimension is capped before it can reach the model.
+        # The global catalogue is built during installation, avoiding a 2.95M-row
+        # join/aggregation on every request. Small/legacy collections keep their
+        # selected-view scan. Each dimension remains capped before the model.
         query = f"""
             SELECT country, product, measurement, unit, MIN(year) AS first_year,
                    MAX(year) AS last_year, COUNT(*) AS records,
@@ -137,11 +142,33 @@ class DatabaseTools:
             FROM public.{self.view}
             GROUP BY GROUPING SETS ((country), (product), (measurement), (unit), ())
         """
-        with self._connection() as conn, conn.cursor(name="metadata") as cursor:
-            cursor.execute(query)
-            rows = cursor.fetchmany(2001)
-            if len(rows) > 2000:
-                raise ValueError("Metadata exceeds the supported catalogue size.")
+        if self.view == "normalized_agricultural":
+            query = """
+                SELECT country, product, measurement, unit, first_year, last_year,
+                       records, grouping
+                FROM public.normalized_agricultural_metadata
+                LIMIT 2001
+            """
+        try:
+            with self._connection() as conn, conn.cursor(name="metadata") as cursor:
+                cursor.execute(query)
+                rows = cursor.fetchmany(2001)
+                if len(rows) > 2000:
+                    raise ValueError("Metadata exceeds the supported catalogue size.")
+        except (
+            psycopg.errors.UndefinedTable,
+            psycopg.errors.InsufficientPrivilege,
+            psycopg.errors.ObjectNotInPrerequisiteState,
+        ) as exc:
+            if self.view != "normalized_agricultural":
+                raise
+            raise MetadataSetupRequired(
+                "Global metadata catalogue is missing, unpopulated or not readable. "
+                "Ask the database owner to run uv run python scripts/refresh_metadata.py "
+                "against this application database and grant SELECT on "
+                "public.normalized_agricultural_metadata to the existing app reader, "
+                "then restart the app. See docs/DATABASE_UPGRADE.md."
+            ) from exc
         metadata: dict[str, Any] = {
             "countries": [],
             "products": [],

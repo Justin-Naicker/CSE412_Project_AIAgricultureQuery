@@ -95,6 +95,12 @@ facts rather than duplicating records. They refuse conflicting existing data.
 Source flags and missing QCL values remain preserved; query views omit missing
 numeric values instead of turning them into zero.
 
+Normalization also builds `public.normalized_agricultural_metadata`, a small
+materialized label catalogue with exact counts and year bounds from the global
+view. The app reads this catalogue instead of aggregating 2.95 million rows on
+each question. Catalogue construction uses the installation timeout; model
+queries retain their 10-second limit. It is refreshed on repeated normalization.
+
 Expected counts for this pinned snapshot:
 
 | Relation or registry | Rows |
@@ -124,6 +130,7 @@ read views to the existing restricted application reader:
 GRANT CONNECT ON DATABASE agriculture_app TO agricultural_agent;
 GRANT USAGE ON SCHEMA public TO agricultural_agent;
 GRANT SELECT ON public.normalized_agricultural,
+                public.normalized_agricultural_metadata,
                 public.satellite_agricultural,
                 public.country_agricultural TO agricultural_agent;
 ```
@@ -165,7 +172,7 @@ uv run python scripts/normalize_faostat.py --statement-timeout-seconds 3600
 if ($LASTEXITCODE -ne 0) { throw 'Normalization failed; stop here.' }
 Remove-Item Env:CODEX_DB_ADMIN_DSN
 $pgBin = 'C:\Program Files\PostgreSQL\18\bin'
-& "$pgBin\psql.exe" -h 127.0.0.1 -p 5432 -U postgres -W -d agriculture_app -v ON_ERROR_STOP=1 -c 'GRANT CONNECT ON DATABASE agriculture_app TO agricultural_agent; GRANT USAGE ON SCHEMA public TO agricultural_agent; GRANT SELECT ON public.normalized_agricultural, public.country_agricultural TO agricultural_agent;'
+& "$pgBin\psql.exe" -h 127.0.0.1 -p 5432 -U postgres -W -d agriculture_app -v ON_ERROR_STOP=1 -c 'GRANT CONNECT ON DATABASE agriculture_app TO agricultural_agent; GRANT USAGE ON SCHEMA public TO agricultural_agent; GRANT SELECT ON public.normalized_agricultural, public.normalized_agricultural_metadata, public.country_agricultural TO agricultural_agent;'
 if ($LASTEXITCODE -ne 0) { throw 'Reader grants failed; stop here.' }
 & "$pgBin\psql.exe" -h 127.0.0.1 -p 5432 -U agricultural_agent -W -d agriculture_app -v ON_ERROR_STOP=1 -c 'SELECT count(*) AS global_rows, count(DISTINCT country) AS reporting_areas FROM public.normalized_agricultural;'
 if ($LASTEXITCODE -ne 0) { throw 'Reader verification failed; stop here.' }
@@ -179,6 +186,37 @@ to `agriculture_app`, and set the collection variables shown above. Restart the
 app, select **Global reporting areas**, and try the top-ten wheat example.
 Leaving the reader connection on `agriculture_db` will still query the original
 six-country-only database even after the new import succeeds.
+
+### Repair Global search_metadata timeouts after a successful import
+
+If Global is installed but every label search times out, update the application
+code and build its small catalogue. Keep the current database and observations;
+this repair does not repeat the 4.2-million-row import. Set `CODEX_DB_ADMIN_DSN`
+privately to the owner/admin connection for the **same database used by the app**
+(normally `agriculture_app`), then run in PowerShell:
+
+```powershell
+uv run python scripts/refresh_metadata.py --statement-timeout-seconds 3600
+if ($LASTEXITCODE -ne 0) { throw 'Catalogue refresh failed; stop here.' }
+Remove-Item Env:CODEX_DB_ADMIN_DSN
+$pgBin = 'C:\Program Files\PostgreSQL\18\bin'
+& "$pgBin\psql.exe" -h 127.0.0.1 -p 5432 -U postgres -W -d agriculture_app -v ON_ERROR_STOP=1 -c 'GRANT SELECT ON public.normalized_agricultural_metadata TO agricultural_agent;'
+if ($LASTEXITCODE -ne 0) { throw 'Catalogue grant failed; stop here.' }
+& "$pgBin\psql.exe" -h 127.0.0.1 -p 5432 -U agricultural_agent -W -d agriculture_app -v ON_ERROR_STOP=1 -c 'SELECT records, first_year, last_year FROM public.normalized_agricultural_metadata WHERE grouping = 15;'
+if ($LASTEXITCODE -ne 0) { throw 'Reader verification failed; stop here.' }
+```
+
+Expected summary: **2,952,061 records, 1961-2024**. Use the actual port/database/
+reader role and PostgreSQL path if different. Restart the app and retry
+`Show maize yield in Kenya from 2018 through 2022, with year, value and unit.`
+Missing/unreadable catalogues now report this setup step instead of retrying a
+full scan. The metadata-first SQL gate remains enforced. The model cannot
+refresh the catalogue or access raw tables.
+
+The application uses a fixed, read-only snapshot. If an administrator later
+changes the global observations or labels, rerun the catalogue refresh before
+reopening the app. Refresh is transactional; on failure the previous catalogue
+is preserved. The same script works in a POSIX shell with its environment syntax.
 
 ## 4. Verify and package
 
